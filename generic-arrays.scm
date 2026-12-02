@@ -363,14 +363,14 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 (define (%%index-rotate n k)
   (if (fx< n 5)
-      (vector-ref (vector-ref %%index-rotates n) k)
+      (vector-copy (vector-ref (vector-ref %%index-rotates n) k))
       (let ((identity-permutation (iota n)))
         (list->vector (append (drop identity-permutation k)
                               (take identity-permutation k))))))
 
 (define (%%index-first n k)
   (if (fx< n 5)
-      (vector-ref (vector-ref %%index-firsts n) k)
+      (vector-copy (vector-ref (vector-ref %%index-firsts n) k))
       (let ((identity-permutation (iota n)))
         (list->vector (cons k
                             (append (take identity-permutation k)
@@ -378,7 +378,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 (define (%%index-last n k)
   (if (fx< n 5)
-      (vector-ref (vector-ref %%index-lasts n) k)
+      (vector-copy (vector-ref (vector-ref %%index-lasts n) k))
       (let ((identity-permutation (iota n)))
         (list->vector (append (take identity-permutation k)
                               (drop identity-permutation (fx+ k 1))
@@ -386,7 +386,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 (define (%%index-swap n i j)
   (if (fx< n 5)
-      (vector-ref (vector-ref (vector-ref %%index-swaps n) i) j)
+      (vector-copy (vector-ref (vector-ref (vector-ref %%index-swaps n) i) j))
       (let ((result (list->vector (iota n))))
         (vector-set! result i j)
         (vector-set! result j i)
