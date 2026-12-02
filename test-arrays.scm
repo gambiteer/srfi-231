@@ -3012,7 +3012,10 @@ OTHER DEALINGS IN THE SOFTWARE.
 (test (specialized-array-share (make-specialized-array (make-interval '#(0 0)))
                                (make-interval '#(1))
                                (lambda (i) (values i i)))
-     "specialized-array-share: Sharing an empty array to a nonempty interval: " )
+      "specialized-array-share: Sharing an empty array to a nonempty interval: " )
+
+(test (array-empty? (specialized-array-share (make-specialized-array '#(0)) '#(0) values))
+      #t)
 
 (test (myarray= (list->array (make-interval '#(0) '#(10))
                              (reverse (local-iota 0 10)))

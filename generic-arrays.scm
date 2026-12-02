@@ -3277,7 +3277,7 @@ OTHER DEALINGS IN THE SOFTWARE.
          (error "specialized-array-share: The third argument is not a procedure: "
                 array new-domain new-domain->old-domain))
         ((and (%%array-empty? array)
-              (not (%%interval-empty? new-domain)))
+              (not (%%interval-empty? New-domain)))
          (error "specialized-array-share: Sharing an empty array to a nonempty interval: " array new-domain new-domain->old-domain))
         (else
          (%%specialized-array-share array
