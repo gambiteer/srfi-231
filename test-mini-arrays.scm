@@ -3524,6 +3524,30 @@ OTHER DEALINGS IN THE SOFTWARE.
       (test (index-swap n i j)
             (my-index-swap n i j)))))
 
+;;; Test that results of index-whatever are not shared
+;;; even if they might be mutable.
+
+(if (##mutable? (index-first 4 0)) ;; #t in Gambit interpreter
+    (begin
+      (for-each (lambda (operator)
+                  (let ((A (operator 4 1))
+                        (B (operator 4 1)))
+                    (test (permutation? A) #t)
+                    (test (permutation? B) #t)
+                    (vector-set! A 0 0)
+                    (vector-set! A 1 0)
+                    (test (permutation? A) #f)
+                    (test (permutation? B) #t)))
+                (list index-first index-last index-rotate))
+      (let ((A (index-swap 4 0 1))
+            (B (index-swap 4 0 1)))
+        (test (permutation? A) #t)
+        (test (permutation? B) #t)
+        (vector-set! A 0 0)
+        (vector-set! A 1 0)
+        (test (permutation? A) #f)
+        (test (permutation? B) #t))))
+
 (pp "interval-permute and array-permute tests")
 
 (let ((int (make-interval '#(0 0) '#(10 10)))
