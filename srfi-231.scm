@@ -1184,7 +1184,7 @@ the backing store are of some \"type\", either heterogeneous (all Scheme types) 
                       make-string
                       string-copy!
                       string-length
-                      #\\0
+                      #\\null
                       string?
                       values))"))
 (<p> "Implementations shall define "(<code> "s"(<var> 'X)"-storage-class")" for "(<code>(<var> 'X))"=8, 16, 32, and 64 (which have default values 0 and
