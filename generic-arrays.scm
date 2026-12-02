@@ -3922,9 +3922,13 @@ OTHER DEALINGS IN THE SOFTWARE.
          (n
           (%%interval-dimension new-domain)))
     (cond ((specialized-array? array)
-           (%%specialized-array-share array
-                                      new-domain
-                                      (%%getter-delete values n k)))
+           (let ((result
+                  (%%specialized-array-share array
+                                             new-domain
+                                             (%%getter-delete values n k))))
+             (if (< 1 u_k)
+                 (%%array-freeze! result))
+             result))
           ((mutable-array? array)
            (%%make-safer-array new-domain
                                (%%getter-delete (%%array-unsafe-getter array) n k)

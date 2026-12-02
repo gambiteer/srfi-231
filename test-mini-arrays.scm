@@ -3824,7 +3824,11 @@ OTHER DEALINGS IN THE SOFTWARE.
 
     (let ((new-domain (interval-insert-axis (array-domain array) k u_k)))
       (cond ((specialized-array? array)
-             (specialized-array-share array new-domain (lambda args (apply values (drop-kth-arg args)))))
+             (let ((result
+                    (specialized-array-share array new-domain (lambda args (apply values (drop-kth-arg args))))))
+               (if (< 1 u_k)
+                   (%%array-freeze! result))
+               result))
             ((mutable-array? array)
              (make-array new-domain
                          (lambda args
@@ -3900,7 +3904,8 @@ OTHER DEALINGS IN THE SOFTWARE.
                               (test (specialized-array? A)
                                     (specialized-array? array))
                               (test (mutable-array? A)
-                                    (mutable-array? array))
+                                    (and (= (interval-upper-bound (array-domain A) k) 1)
+                                         (mutable-array? array)))
                               (test (array-domain A*)
                                     (interval-insert-axis domain k))
                               (test (array-domain A^)
@@ -3912,7 +3917,9 @@ OTHER DEALINGS IN THE SOFTWARE.
                               (test (myarray= A* A^)
                                     #t)
                               (test (myarray= B* B^)
-                                    #t))
+                                    #t)
+                              (test (mutable-array? B*)
+                                    #f))
                             (list A* A^ B* B^))
                   (for-each (lambda (A^)
                               (array-for-each (lambda (A)

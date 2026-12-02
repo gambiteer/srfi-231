@@ -1564,9 +1564,13 @@
 
     (let ((new-domain (interval-insert-axis (array-domain array) k u_k)))
       (cond ((specialized-array? array)
-             (specialized-array-share array
-                                      new-domain
-                                      (getter-delete values k)))
+             (let ((result
+                    (specialized-array-share array
+                                             new-domain
+                                             (getter-delete values k))))
+               (if (< 1 u_k)
+                   (%%array-freeze! result))
+               result))
             ((mutable-array? array)
              (make-array new-domain
                          (getter-delete (array-getter array) k)
