@@ -2590,6 +2590,17 @@ OTHER DEALINGS IN THE SOFTWARE.
                 ))
             (iota 6 1)))
 
+;;; test that array-fold-right evaluates all elements of the arrays
+;;; before applying op (from Claude)
+
+(let* ((array (list*->array 1 '(1 2 3)))
+       (op (lambda (item id)
+             (array-set! array 10 0)
+             (+ item id))))
+  (test (array-fold-right op 0 array)
+        6))
+
+
 (let ((array-builders (vector (list u1-storage-class      (lambda indices (random 0 (expt 2 1))))
                               (list u8-storage-class      (lambda indices (random 0 (expt 2 8))))
                               (list u16-storage-class     (lambda indices (random 0 (expt 2 16))))
