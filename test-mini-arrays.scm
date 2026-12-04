@@ -2590,8 +2590,10 @@ OTHER DEALINGS IN THE SOFTWARE.
                 ))
             (iota 6 1)))
 
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+(pp "Claude tests")
 ;;; test that array-fold-right evaluates all elements of the arrays
-;;; before applying op (from Claude)
+;;; before applying op
 
 (let* ((array (list*->array 1 '(1 2 3)))
        (op (lambda (item id)
@@ -2599,6 +2601,23 @@ OTHER DEALINGS IN THE SOFTWARE.
              (+ item id))))
   (test (array-fold-right op 0 array)
         6))
+
+;;; check that iterators deal well with empty specialized subarrays
+
+(let ((E (array-extract (make-specialized-array (make-interval '#(5))) (make-interval '#(0)))))
+  (test (array->list E)
+        '())
+  (test (array->vector E)
+        '#())
+  (test (array-fold-left + 0 E)
+        0)
+  (test (array-fold-right + 0 E)
+        0)
+  (test (array-for-each display E)
+        (void)))
+(test (array->list* (make-specialized-array (make-interval '#(2 0))))
+      '(()()))
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 
 (let ((array-builders (vector (list u1-storage-class      (lambda indices (random 0 (expt 2 1))))
