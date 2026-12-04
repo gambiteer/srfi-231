@@ -2584,6 +2584,17 @@ OTHER DEALINGS IN THE SOFTWARE.
         (void)))
 (test (array->list* (make-specialized-array (make-interval '#(2 0))))
       '(()()))
+(test (array-dimension
+       (array-broadcast (make-array (make-interval '#(100000 100000 100000 100000)) list)
+                        (make-interval '#(1 100000 100000 100000 100000))))
+      5)
+
+(test (array->list*
+          (array-inner-product
+           (make-array (make-interval (vector 0 (expt 10 30)) (vector 1 (+ (expt 10 30) 2))) (lambda (i j) 1))
+           + *
+           (make-array (make-interval (vector (expt 10 30) 0) (vector (+ (expt 10 30) 2) 1)) (lambda (i j) 1))))
+      '((2)))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (let ((array-builders (vector (list u1-storage-class      (lambda indices (random 0 (expt 2 1))))

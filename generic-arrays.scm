@@ -4098,8 +4098,8 @@ OTHER DEALINGS IN THE SOFTWARE.
          (error "array-broadcast: The first argument cannot be broadcast to the second argument: "
                 array new-domain))
         ((and (not (specialized-array? array))
-              (fx< (%%interval-volume (%%array-domain array))
-                   (%%interval-volume New-domain)))
+              (< (%%interval-volume (%%array-domain array))
+                 (%%interval-volume New-domain)))
          (error "array-broadcast: Cannot broadcast a generalized array to a domain with more elements: "
                 array new-domain))
         (else
@@ -5052,12 +5052,12 @@ OTHER DEALINGS IN THE SOFTWARE.
               (b_    (%%array-unsafe-getter b)))
           (let loop ((sum (g (a_ index) (b_ index)))
                      (iterations-left (fx- reduce-count 1))
-                     (index (fx+ index 1)))
+                     (index (+ index 1)))
             (if (eqv? iterations-left 0)
                 sum
                 (loop (f sum (g (a_ index) (b_ index)))
                       (fx- iterations-left 1)
-                      (fx+ index 1))))))
+                      (+ index 1))))))
       (%%array-curry A 1)
       (%%array-curry rotated-B 1)
       caller)
@@ -5087,10 +5087,10 @@ OTHER DEALINGS IN THE SOFTWARE.
         ((let* ((A-dim (%%array-dimension A))
                 (A-dom (%%array-domain A))
                 (B-dom (%%array-domain B)))
-           (not (and (fx= (%%interval-lower-bound A-dom (fx- A-dim 1))
-                          (%%interval-lower-bound B-dom 0))
-                     (fx= (%%interval-upper-bound A-dom (fx- A-dim 1))
-                          (%%interval-upper-bound B-dom 0)))))
+           (not (and (= (%%interval-lower-bound A-dom (fx- A-dim 1))
+                        (%%interval-lower-bound B-dom 0))
+                     (= (%%interval-upper-bound A-dom (fx- A-dim 1))
+                        (%%interval-upper-bound B-dom 0)))))
          (error (string-append "array-inner-product: The bounds of the last dimension of the first argument "
                                "are not the same as the bounds of the first dimension of the fourth argument: ")
                 A f g B))
