@@ -3263,6 +3263,31 @@ OTHER DEALINGS IN THE SOFTWARE.
                                 (mutable-array? array)
                                 in-order?)))
 
+(define (%%affine-image-inside? new-domain new-domain->old-domain old-domain)
+  ;; Assumes the map is affine
+  (or (%%interval-empty? new-domain)
+      (let* ((lowers (interval-lower-bounds->list new-domain))
+             (uppers (interval-upper-bounds->list new-domain))
+             (axes   (iota (length lowers)))
+             (image  (lambda (multi-index)
+                       (call-with-values
+                           (lambda () (apply new-domain->old-domain multi-index))
+                         list)))
+             (base   (image lowers))
+             (deltas (map (lambda (k)
+                            (map -
+                                 (image (map (lambda (l u j) (if (= j k) (- u 1) l))
+                                             lowers uppers axes))
+                                 base))
+                          axes))
+             (mins (fold (lambda (delta acc) (map (lambda (d a) (+ a (min d 0))) delta acc))
+                         base deltas))
+             (maxs (fold (lambda (delta acc) (map (lambda (d a) (+ a (max d 0))) delta acc))
+                         base deltas)))
+        (and (= (length base) (interval-dimension old-domain))
+             (every <= (interval-lower-bounds->list old-domain) mins)
+             (every <  maxs (interval-upper-bounds->list old-domain))))))
+
 (define (specialized-array-share array
                                  new-domain
                                  new-domain->old-domain)
@@ -3276,9 +3301,9 @@ OTHER DEALINGS IN THE SOFTWARE.
         ((not (procedure? new-domain->old-domain))
          (error "specialized-array-share: The third argument is not a procedure: "
                 array new-domain new-domain->old-domain))
-        ((and (%%array-empty? array)
-              (not (%%interval-empty? New-domain)))
-         (error "specialized-array-share: Sharing an empty array to a nonempty interval: " array new-domain new-domain->old-domain))
+        ((not (%%affine-image-inside? New-domain new-domain->old-domain (%%array-domain array)))
+         (error "specialized-array-share: The image of new-domain->old-domain on new-domain is not contained in the (array-domain array): "
+                array new-domain new-domain->old-domain))
         (else
          (%%specialized-array-share array
                                     New-domain

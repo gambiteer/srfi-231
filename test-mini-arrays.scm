@@ -2617,16 +2617,27 @@ OTHER DEALINGS IN THE SOFTWARE.
         (void)))
 (test (array->list* (make-specialized-array (make-interval '#(2 0))))
       '(()()))
+
+;;; check that generic arithmetic is used where necessary.
+
 (test (array-dimension
        (array-broadcast (make-array (make-interval '#(100000 100000 100000 100000)) list)
                         (make-interval '#(1 100000 100000 100000 100000))))
       5)
+
 (test (array->list*
           (array-inner-product
            (make-array (make-interval (vector 0 (expt 10 30)) (vector 1 (+ (expt 10 30) 2))) (lambda (i j) 1))
            + *
            (make-array (make-interval (vector (expt 10 30) 0) (vector (+ (expt 10 30) 2) 1)) (lambda (i j) 1))))
       '((2)))
+
+;;; check that applying new-domain->old-domain to specialized-array-share doesn't generate multi-indices
+;;; outside old-domain when applied to new-domain.
+
+(let* ((array (make-specialized-array-from-data (make-u8vector 8 0) u8-storage-class #t)))
+  (test-error (specialized-array-share array (make-interval '#(8)) (lambda (i) (values (+ i 16))))
+              "specialized-array-share: The image of new-domain->old-domain on new-domain is not contained in the (array-domain array): "))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -3088,7 +3099,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 (test-error (specialized-array-share (make-specialized-array (make-interval '#(0 0)))
                                      (make-interval '#(1))
                                      (lambda (i) (values i i)))
-            "specialized-array-share: Sharing an empty array to a nonempty interval: ")
+            "specialized-array-share: The image of new-domain->old-domain on new-domain is not contained in the (array-domain array): ")
 
 (test (array-empty? (specialized-array-share (make-specialized-array '#(0)) '#(0) values))
       #t)
