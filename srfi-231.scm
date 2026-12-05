@@ -788,7 +788,7 @@ if "(<code>(<var>"interval"))" is not an interval.")
   (interval-subset? C A))  ;; => #f"))
 
         (format-lambda-list '(interval-contains-multi-index? interval #\. multi-index))
-        (<p> "Assumes that "(<code>(<var> 'interval))" is an interval with dimension $d$ and "(<code>(<var>'multi-index))" is a multi-index (a sequence of exact integers) of length $d$. Then "(<code> 'interval-contains-multi-index?)" returns "(<code>"(every <= (interval-lower-bounds->list "(<var>'interval)") "(<var>'multi-index)" (interval-upper-bounds->list "(<var>'interval)"))")".")
+        (<p> "Assumes that "(<code>(<var> 'interval))" is an interval with dimension $d$ and "(<code>(<var>'multi-index))" is a multi-index (a sequence of exact integers) of length $d$. Then "(<code> 'interval-contains-multi-index?)" returns "(<code>"(and (every <= (interval-lower-bounds->list "(<var>'interval)") "(<var>'multi-index)") (every (< multi-index (interval-upper-bounds->list "(<var>'interval)"))))")".")
         (<p> "It is an error to call "(<code> 'interval-contains-multi-index?)" if "(<code>(<var> 'interval))" and "(<code>(<var> 'multi-index))" do not satisfy this condition.")
         (<p> (<b> "Example: "))(<pre>(<code>"(let ((A (make-interval '#(1 0) '#(4 5))))
   (interval-contains-multi-index? A 2 1)   ;; => #t

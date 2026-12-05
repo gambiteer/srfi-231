@@ -552,7 +552,7 @@
   (interval-subset? B A)   ;; =&gt; #t
   (interval-subset? C A))  ;; =&gt; #f</code></pre>
     <p><b>Procedure: </b><code><a id="interval-contains-multi-index?">interval-contains-multi-index?</a> <var>interval</var> . <var>multi-index</var></code></p>
-    <p>Assumes that <code><var>interval</var></code> is an interval with dimension $d$ and <code><var>multi-index</var></code> is a multi-index (a sequence of exact integers) of length $d$. Then <code>interval-contains-multi-index?</code> returns <code>(every &lt;= (interval-lower-bounds-&gt;list <var>interval</var>) <var>multi-index</var> (interval-upper-bounds-&gt;list <var>interval</var>))</code>.</p>
+    <p>Assumes that <code><var>interval</var></code> is an interval with dimension $d$ and <code><var>multi-index</var></code> is a multi-index (a sequence of exact integers) of length $d$. Then <code>interval-contains-multi-index?</code> returns <code>(and (every &lt;= (interval-lower-bounds-&gt;list <var>interval</var>) <var>multi-index</var>) (every (&lt; multi-index (interval-upper-bounds-&gt;list <var>interval</var>))))</code>.</p>
     <p>It is an error to call <code>interval-contains-multi-index?</code> if <code><var>interval</var></code> and <code><var>multi-index</var></code> do not satisfy this condition.</p>
     <p><b>Example: </b></p>
     <pre><code>(let ((A (make-interval '#(1 0) '#(4 5))))
