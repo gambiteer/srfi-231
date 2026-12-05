@@ -151,7 +151,7 @@ MathJax.Hub.Config({
          (<li> "The semantics of "(<code>'array-assign!)" have been made more precise, and a new routine "(<code>'array-assign-in-order!)" is introduced.")
          (<li> "The routines "
                (<a> href: "#interval-specifier?" (<code>'interval-specifier?))", "
-               (<a> href: "#interval-rarrow-specifier" (<code>'interval->specifier?))", "
+               (<a> href: "#interval-rarrow-specifier" (<code>'interval->specifier))", "
                (<a> href: "#interval-every" (<code>'interval-every))", "
                (<a> href: "#interval-any" (<code>'interval-any))", "
                (<a> href: "#interval-rebase" (<code>'interval-rebase))", "
@@ -788,7 +788,7 @@ if "(<code>(<var>"interval"))" is not an interval.")
   (interval-subset? C A))  ;; => #f"))
 
         (format-lambda-list '(interval-contains-multi-index? interval #\. multi-index))
-        (<p> "Assumes that "(<code>(<var> 'interval))" is an interval with dimension $d$ and "(<code>(<var>'multi-index))" is a multi-index (a sequence of exact integers) of length $d$. Then "(<code> 'interval-contains-multi-index?)" returns "(<code>"(and (every <= (interval-lower-bounds->list "(<var>'interval)") "(<var>'multi-index)") (every (< multi-index (interval-upper-bounds->list "(<var>'interval)"))))")".")
+        (<p> "Assumes that "(<code>(<var> 'interval))" is an interval with dimension $d$ and "(<code>(<var>'multi-index))" is a multi-index (a sequence of exact integers) of length $d$. Then "(<code> 'interval-contains-multi-index?)" returns "(<code>"(and (every <= (interval-lower-bounds->list "(<var>'interval)") "(<var>'multi-index)") (every < multi-index (interval-upper-bounds->list "(<var>'interval)")))")".")
         (<p> "It is an error to call "(<code> 'interval-contains-multi-index?)" if "(<code>(<var> 'interval))" and "(<code>(<var> 'multi-index))" do not satisfy this condition.")
         (<p> (<b> "Example: "))(<pre>(<code>"(let ((A (make-interval '#(1 0) '#(4 5))))
   (interval-contains-multi-index? A 2 1)   ;; => #t
@@ -2564,7 +2564,7 @@ insert axis 2:
  3 2 => 32"))
 
 (format-lambda-list '(array-inner-product A f g B #\[ storage-class #\[ mutable? #\] #\]))
-(<p> "Assumes that "(<code>(<var>'f))" and "(<code>(<var>'g))" are procedures of two arguments and "(<code>(<var>'A))" and "(<code>(<var>'B))" are arrays of dimension at least one, with the upper and lower bounds of the last axis of "(<code>(<var>'A))" the same as those of the first axis of "(<code>(<var>'B))". If either of the array arguments "(<cv>'A)" and "(<cv>'B)" are generalized arrays, each argument is first copied to a specialized array, with its elements computed in an unspecified order.  Also assumes that "(<cv>'storage-class)" and "(<cv>'mutable?)", if given, are a storage class and a boolean, respectively; if they are not given, then "(<cv>'storage-class)" is assigned the value "(<code>'generic-storage-class)" and "(<cv>'mutable?)" is assigned the value "(<code>'specialized-array-default-mutable?)".")
+(<p> "Assumes that "(<code>(<var>'f))" and "(<code>(<var>'g))" are procedures of two arguments and "(<code>(<var>'A))" and "(<code>(<var>'B))" are arrays of dimension at least one, with the upper and lower bounds of the last axis of "(<code>(<var>'A))" the same as those of the first axis of "(<code>(<var>'B))". If either of the array arguments "(<cv>'A)" and "(<cv>'B)" are generalized arrays, each argument is first copied to a specialized array, with its elements computed in an unspecified order.  Also assumes that "(<cv>'storage-class)" and "(<cv>'mutable?)", if given, are a storage class and a boolean, respectively; if they are not given, then "(<cv>'storage-class)" is assigned the value "(<code>'generic-storage-class)" and "(<cv>'mutable?)" is assigned the value "(<code>"(specialized-array-default-mutable?)")".")
 (<p> (<code>'array-inner-product)" computes the equivalent of")
 (<pre>(<code>"(define (array-inner-product "(<var>"A f g B storage-class mutable?")")
   (array-copy
@@ -2917,7 +2917,8 @@ B:
 (<p> "This routine builds a specialized array of dimension "(<code>(<var>'d))", storage class "(<code>(<var>'storage-class))" and mutability "(<code>(<var>'mutable?))" from "(<code>(<var>'nested-list))".  It is assumed that following predicate does not return "(<code>'#f)" when passed "(<code>(<var>'nested-list))" and "(<code>(<var>'d))" as arguments:")
 (<pre>(<code>
 "(define (check-nested-list dimension nested-data)
-    (or (eqv? dimension 0)  ;; anything goes in dimension 0
+    (or (and (eqv? dimension 0)  ;; anything goes in dimension 0
+             '())
         (and (list? nested-data)
              (let ((len (length nested-data)))
                (cond ((eqv? len 0)
@@ -2938,7 +2939,7 @@ B:
                                     (cdr sublists))
                              (cons len first)))))))))"
 ))
-(<p> "If we call the length of the result of "(<code>'check-nested-list)" "(<code>'list*-dimensions)", then "(<code>'list*->array)" returns an array with domain "(<code>"(make-interval (list->vector (append (check-nested-list "(<var>"d nested-list")") (make-list (- dimension list*-dimensions) 0))))")".  If we denote the getter of the result by "(<code>'A_)", then ")
+(<p> "If we call the length of the result of "(<code>'check-nested-list)" "(<code>'list*-dimensions)", then "(<code>'list*->array)" returns an array with domain "(<code>"(make-interval (list->vector (append (check-nested-list "(<var>"d nested-list")") (make-list (- d list*-dimensions) 0))))")".  If we denote the getter of the result by "(<code>'A_)", then ")
 (<pre>(<code>
 "(A_ i_0 ... i_d-2 i_d-1)
 => (list-ref (list-ref (... (list-ref nested-list i_0) ...) i_d-2) i_d-1)"))
@@ -3061,7 +3062,8 @@ B:
 (<p> "This routine builds a specialized array of dimension "(<code>(<var>'d))", storage class "(<code>(<var>'storage-class))", and mutability "(<code>(<var>'mutable?))" from "(<code>(<var>'nested-vector))".  It is assumed that following predicate does not return "(<code>'#f)" when passed "(<code>(<var>'nested-vector))" and "(<code>(<var>'d))" as arguments:")
 (<pre>(<code>
 "(define (check-nested-vector dimension nested-data)
-  (or (eqv? dimension 0)  ;; anything goes in dimension 0
+  (or (and (eqv? dimension 0)  ;; anything goes in dimension 0
+           '())
       (and (vector? nested-data)
            (let ((len (vector-length nested-data)))
              (cond ((eqv? len 0)
@@ -3081,7 +3083,7 @@ B:
                                            (equal? first l))
                                          sublists)
                            (cons len first)))))))))"))
-(<p> "In we call the length of the result of "(<code>'check-nested-vector)" "(<code>'vector*-dimension)", then, "(<code>'vector*->array)" returns an array with domain "(<code>"(make-interval (list->vector (append (check-nested-vector "(<var>"d nested-vector")") (make-list (- dimension vector*-dimension) 0))))")".  If we denote the getter of the result by "(<code>'A_)", then ")
+(<p> "If we call the length of the result of "(<code>'check-nested-vector)" "(<code>'vector*-dimensions)", then, "(<code>'vector*->array)" returns an array with domain "(<code>"(make-interval (list->vector (append (check-nested-vector "(<var>"d nested-vector")") (make-list (- d vector*-dimensions) 0))))")".  If we denote the getter of the result by "(<code>'A_)", then ")
 (<pre>(<code>
 "(A_ i_0 ... i_d-2 i_d-1)
 => (vector-ref (vector-ref (... (vector-ref nested-vector i_0) ...) i_d-2) i_d-1)"))

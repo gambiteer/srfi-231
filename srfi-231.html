@@ -94,7 +94,7 @@
       <li>This document introduces <a href="#interval-specifiers">interval specifiers</a> to allow specifying intervals more succinctly.</li>
       <li>The parameter <a href="#array-broadcasting?">array-broadcasting?</a> has been added to the SRFI.</li>
       <li>The semantics of <code>array-assign!</code> have been made more precise, and a new routine <code>array-assign-in-order!</code> is introduced.</li>
-      <li>The routines <a href="#interval-specifier?"><code>interval-specifier?</code></a>, <a href="#interval-rarrow-specifier"><code>interval-&gt;specifier?</code></a>, <a href="#interval-every"><code>interval-every</code></a>, <a href="#interval-any"><code>interval-any</code></a>, <a href="#interval-rebase"><code>interval-rebase</code></a>, <a href="#array-rebase"><code>array-rebase</code></a>, <a href="#interval-insert-axis"><code>interval-insert-axis</code></a>, <a href="#object-rarrow-array"><code>object-&gt;array</code></a>, <a href="#array-insert-axis"><code>array-insert-axis</code></a>, <a href="#compute-broadcast-interval"><code>compute-broadcast-interval</code></a>, <a href="#array-broadcast"><code>array-broadcast</code></a>, <a href="#array-assign-in-order!"><code>array-assign-in-order!</code></a> have been added to the SRFI.</li>
+      <li>The routines <a href="#interval-specifier?"><code>interval-specifier?</code></a>, <a href="#interval-rarrow-specifier"><code>interval-&gt;specifier</code></a>, <a href="#interval-every"><code>interval-every</code></a>, <a href="#interval-any"><code>interval-any</code></a>, <a href="#interval-rebase"><code>interval-rebase</code></a>, <a href="#array-rebase"><code>array-rebase</code></a>, <a href="#interval-insert-axis"><code>interval-insert-axis</code></a>, <a href="#object-rarrow-array"><code>object-&gt;array</code></a>, <a href="#array-insert-axis"><code>array-insert-axis</code></a>, <a href="#compute-broadcast-interval"><code>compute-broadcast-interval</code></a>, <a href="#array-broadcast"><code>array-broadcast</code></a>, <a href="#array-assign-in-order!"><code>array-assign-in-order!</code></a> have been added to the SRFI.</li>
     </ul>
     <h2><a id="Terminology">Terminology</a></h2>
     <p>An <i>index</i> (plural: indices) is a Scheme exact integer.</p>
@@ -552,7 +552,7 @@
   (interval-subset? B A)   ;; =&gt; #t
   (interval-subset? C A))  ;; =&gt; #f</code></pre>
     <p><b>Procedure: </b><code><a id="interval-contains-multi-index?">interval-contains-multi-index?</a> <var>interval</var> . <var>multi-index</var></code></p>
-    <p>Assumes that <code><var>interval</var></code> is an interval with dimension $d$ and <code><var>multi-index</var></code> is a multi-index (a sequence of exact integers) of length $d$. Then <code>interval-contains-multi-index?</code> returns <code>(and (every &lt;= (interval-lower-bounds-&gt;list <var>interval</var>) <var>multi-index</var>) (every (&lt; multi-index (interval-upper-bounds-&gt;list <var>interval</var>))))</code>.</p>
+    <p>Assumes that <code><var>interval</var></code> is an interval with dimension $d$ and <code><var>multi-index</var></code> is a multi-index (a sequence of exact integers) of length $d$. Then <code>interval-contains-multi-index?</code> returns <code>(and (every &lt;= (interval-lower-bounds-&gt;list <var>interval</var>) <var>multi-index</var>) (every &lt; multi-index (interval-upper-bounds-&gt;list <var>interval</var>)))</code>.</p>
     <p>It is an error to call <code>interval-contains-multi-index?</code> if <code><var>interval</var></code> and <code><var>multi-index</var></code> do not satisfy this condition.</p>
     <p><b>Example: </b></p>
     <pre><code>(let ((A (make-interval '#(1 0) '#(4 5))))
@@ -2135,7 +2135,7 @@ insert axis 2:
  3 1 =&gt; 31
  3 2 =&gt; 32</code></pre>
     <p><b>Procedure: </b><code><a id="array-inner-product">array-inner-product</a> <var>A</var> <var>f</var> <var>g</var> <var>B</var> [ <var>storage-class</var> [ <var>mutable?</var> ] ]</code></p>
-    <p>Assumes that <code><var>f</var></code> and <code><var>g</var></code> are procedures of two arguments and <code><var>A</var></code> and <code><var>B</var></code> are arrays of dimension at least one, with the upper and lower bounds of the last axis of <code><var>A</var></code> the same as those of the first axis of <code><var>B</var></code>. If either of the array arguments <code><var>A</var></code> and <code><var>B</var></code> are generalized arrays, each argument is first copied to a specialized array, with its elements computed in an unspecified order.  Also assumes that <code><var>storage-class</var></code> and <code><var>mutable?</var></code>, if given, are a storage class and a boolean, respectively; if they are not given, then <code><var>storage-class</var></code> is assigned the value <code>generic-storage-class</code> and <code><var>mutable?</var></code> is assigned the value <code>specialized-array-default-mutable?</code>.</p>
+    <p>Assumes that <code><var>f</var></code> and <code><var>g</var></code> are procedures of two arguments and <code><var>A</var></code> and <code><var>B</var></code> are arrays of dimension at least one, with the upper and lower bounds of the last axis of <code><var>A</var></code> the same as those of the first axis of <code><var>B</var></code>. If either of the array arguments <code><var>A</var></code> and <code><var>B</var></code> are generalized arrays, each argument is first copied to a specialized array, with its elements computed in an unspecified order.  Also assumes that <code><var>storage-class</var></code> and <code><var>mutable?</var></code>, if given, are a storage class and a boolean, respectively; if they are not given, then <code><var>storage-class</var></code> is assigned the value <code>generic-storage-class</code> and <code><var>mutable?</var></code> is assigned the value <code>(specialized-array-default-mutable?)</code>.</p>
     <p><code>array-inner-product</code> computes the equivalent of</p>
     <pre><code>(define (array-inner-product <var>A f g B storage-class mutable?</var>)
   (array-copy
@@ -2440,7 +2440,8 @@ B:
     <p>Assumes that <code><var>d</var></code> is a nonnegative exact integer and, if given, <code><var>storage-class</var></code> is a storage class and <code><var>mutable?</var></code> is a boolean.</p>
     <p>This routine builds a specialized array of dimension <code><var>d</var></code>, storage class <code><var>storage-class</var></code> and mutability <code><var>mutable?</var></code> from <code><var>nested-list</var></code>.  It is assumed that following predicate does not return <code>#f</code> when passed <code><var>nested-list</var></code> and <code><var>d</var></code> as arguments:</p>
     <pre><code>(define (check-nested-list dimension nested-data)
-    (or (eqv? dimension 0)  ;; anything goes in dimension 0
+    (or (and (eqv? dimension 0)  ;; anything goes in dimension 0
+             '())
         (and (list? nested-data)
              (let ((len (length nested-data)))
                (cond ((eqv? len 0)
@@ -2460,7 +2461,7 @@ B:
                                       (equal? first l))
                                     (cdr sublists))
                              (cons len first)))))))))</code></pre>
-    <p>If we call the length of the result of <code>check-nested-list</code> <code>list*-dimensions</code>, then <code>list*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (append (check-nested-list <var>d nested-list</var>) (make-list (- dimension list*-dimensions) 0))))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
+    <p>If we call the length of the result of <code>check-nested-list</code> <code>list*-dimensions</code>, then <code>list*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (append (check-nested-list <var>d nested-list</var>) (make-list (- d list*-dimensions) 0))))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
     <pre><code>(A_ i_0 ... i_d-2 i_d-1)
 =&gt; (list-ref (list-ref (... (list-ref nested-list i_0) ...) i_d-2) i_d-1)</code></pre>
     <p>and we assume that this value can be manipulated by <code><var>storage-class</var></code>.</p>
@@ -2572,7 +2573,8 @@ B:
     <p>Assumes that <code><var>d</var></code> is a nonnegative exact integer and, if given, <code><var>storage-class</var></code> is a storage class and <code><var>mutable?</var></code> is a boolean.</p>
     <p>This routine builds a specialized array of dimension <code><var>d</var></code>, storage class <code><var>storage-class</var></code>, and mutability <code><var>mutable?</var></code> from <code><var>nested-vector</var></code>.  It is assumed that following predicate does not return <code>#f</code> when passed <code><var>nested-vector</var></code> and <code><var>d</var></code> as arguments:</p>
     <pre><code>(define (check-nested-vector dimension nested-data)
-  (or (eqv? dimension 0)  ;; anything goes in dimension 0
+  (or (and (eqv? dimension 0)  ;; anything goes in dimension 0
+           '())
       (and (vector? nested-data)
            (let ((len (vector-length nested-data)))
              (cond ((eqv? len 0)
@@ -2592,7 +2594,7 @@ B:
                                            (equal? first l))
                                          sublists)
                            (cons len first)))))))))</code></pre>
-    <p>In we call the length of the result of <code>check-nested-vector</code> <code>vector*-dimension</code>, then, <code>vector*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (append (check-nested-vector <var>d nested-vector</var>) (make-list (- dimension vector*-dimension) 0))))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
+    <p>If we call the length of the result of <code>check-nested-vector</code> <code>vector*-dimensions</code>, then, <code>vector*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (append (check-nested-vector <var>d nested-vector</var>) (make-list (- d vector*-dimensions) 0))))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
     <pre><code>(A_ i_0 ... i_d-2 i_d-1)
 =&gt; (vector-ref (vector-ref (... (vector-ref nested-vector i_0) ...) i_d-2) i_d-1)</code></pre>
     <p>and we assume that this value can be manipulated by <code><var>storage-class</var></code>.</p>

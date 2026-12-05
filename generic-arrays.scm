@@ -1465,7 +1465,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ;;; ======================================================================
 ;;; The following code was written by Claude under my direction.
-;;; If you don't wnat to use it, just
+;;; If you don't want to use it, just
 ;;; (define u1vector-copy! #f)
 ;;; The behavior will be different in array-assign! when u1-storage-class specialized
 ;;; destination and source overlap, but the behavior in that case is undefined anyway.
@@ -1610,7 +1610,6 @@ OTHER DEALINGS IN THE SOFTWARE.
    (lambda (size initializer)
      (let ((u16-size (fxarithmetic-shift-right (+ size 15) 4)))
        (vector size (make-u16vector u16-size (if (eqv? 0 initializer) 0 65535)))))
-   ;; no copier (for now)
    u1vector-copy!
    ;; length
    (lambda (v)
