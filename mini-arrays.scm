@@ -1243,6 +1243,8 @@
                                (error "array-assign!: Can't store item into array: " item destination))))
                        domain)))
 
+(define array-assign-in-order! array-assign!)
+
 (define (%%generalized-array->specialized-array array storage-class mutable?)
   (let* ((domain            (array-domain array))
          (reversed-elements (%%array->reversed-list array))

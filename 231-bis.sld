@@ -111,7 +111,7 @@
     vector->array
     vector*->array
     array->vector*
-    array-assign!
+    array-assign! array-assign-in-order!
     array-copy    array-copy!
     array-append  array-append!
     array-block   array-block!

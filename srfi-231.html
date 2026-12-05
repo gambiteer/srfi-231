@@ -93,7 +93,8 @@
       <li>Both <a href="#explicit-array-broadcasting">explicit</a> and <a href="#implicit-array-broadcasting">implicit</a> array broadcasting are specified in this SRFI extension.</li>
       <li>This document introduces <a href="#interval-specifiers">interval specifiers</a> to allow specifying intervals more succinctly.</li>
       <li>The parameter <a href="#array-broadcasting?">array-broadcasting?</a> has been added to the SRFI.</li>
-      <li>The routines <a href="#interval-specifier?"><code>interval-specifier?</code></a>, <a href="#interval-rarrow-specifier"><code>interval-&gt;specifier?</code></a>, <a href="#interval-every"><code>interval-every</code></a>, <a href="#interval-any"><code>interval-any</code></a>, <a href="#interval-rebase"><code>interval-rebase</code></a>, <a href="#array-rebase"><code>array-rebase</code></a>, <a href="#interval-insert-axis"><code>interval-insert-axis</code></a>, <a href="#object-rarrow-array"><code>object-&gt;array</code></a>, <a href="#array-insert-axis"><code>array-insert-axis</code></a>, <a href="#compute-broadcast-interval"><code>compute-broadcast-interval</code></a>, <a href="#array-broadcast"><code>array-broadcast</code></a> have been added to the SRFI.</li>
+      <li>The semantics of <code>array-assign!</code> have been made more precise, and a new routine <code>array-assign-in-order!</code> is introduced.</li>
+      <li>The routines <a href="#interval-specifier?"><code>interval-specifier?</code></a>, <a href="#interval-rarrow-specifier"><code>interval-&gt;specifier?</code></a>, <a href="#interval-every"><code>interval-every</code></a>, <a href="#interval-any"><code>interval-any</code></a>, <a href="#interval-rebase"><code>interval-rebase</code></a>, <a href="#array-rebase"><code>array-rebase</code></a>, <a href="#interval-insert-axis"><code>interval-insert-axis</code></a>, <a href="#object-rarrow-array"><code>object-&gt;array</code></a>, <a href="#array-insert-axis"><code>array-insert-axis</code></a>, <a href="#compute-broadcast-interval"><code>compute-broadcast-interval</code></a>, <a href="#array-broadcast"><code>array-broadcast</code></a>, <a href="#array-assign-in-order!"><code>array-assign-in-order!</code></a> have been added to the SRFI.</li>
     </ul>
     <h2><a id="Terminology">Terminology</a></h2>
     <p>An <i>index</i> (plural: indices) is a Scheme exact integer.</p>
@@ -132,7 +133,7 @@
     <p>Then, there are procedures that <i>do</i> generate all elements of an array and either store them somewhere, or combine them in some way:</p>
     <ul>
       <li><a href="#array-copy"><code>array-copy</code></a>: Evaluates the argument array at all valid indices and stores those objects into a new specialized array.</li>
-      <li><a href="#array-assign!"><code>array-assign!</code></a>: Evaluates the argument array at all valid indices and assigns the resulting objects to the elements of an existing array.  In the Gaussian Elimination example below, we combine <code>array-map</code>, <code>array-outer-product</code>, <code>array-extract</code>, and <code>array-assign!</code> to do one step of the elimination.</li>
+      <li><a href="#array-assign!"><code>array-assign!</code></a> and <a href="array-assign-in-order!"><code>array-assign-in-order!</code></a>: Evaluates the argument array at all valid indices and assigns the resulting objects to the elements of an existing array.  In the Gaussian Elimination example below, we combine <code>array-map</code>, <code>array-outer-product</code>, <code>array-extract</code>, and <code>array-assign!</code> to do one step of the elimination.</li>
       <li><a href="#array-stack"><code>array-stack</code></a>: Like taking the individually rendered frames of an animated movie and combining them in time to make a complete video.  Can be considered a partial inverse to <code>array-curry</code>.  Returns a specialized array.</li>
       <li><a href="#array-decurry"><code>array-decurry</code></a>: Takes a &quot;curried&quot; array of arrays, and returns a single array with the same elements.  An inverse to <code>array-curry</code>; a multi-dimensional version of <code>array-stack</code>.</li>
       <li><a href="#array-append"><code>array-append</code></a>: Like concatenating a number of images left to right, or top to bottom. Returns a specialized array.  A partial inverse to <code>array-tile</code>.</li>
@@ -218,8 +219,8 @@
         <p>No procedure in the sample implementation calls <code>call-with-current-continuation</code>, but the procedural arguments to, e.g., <code>make-array</code>, <code>specialized-array-share</code>, <code>array-map</code>, etc., may themselves call <code>call-with-current-continuation</code>.</p>
         <p>All procedures in the sample implementation whose names do not end with an exclamation point (!) are written in a way that does not modify the state of any data captured by a continuation. We call such procedures <i>call/cc safe</i>.</p>
         <p>It is intended that all procedures in this library whose names do not end with an exclamation point (!) be implemented in a call/cc-safe way.</p>
-        <p>Besides the procedures <code>array-set!</code> and <code>array-assign!</code>, which explicitly mutate state and which, therefore, are <i>not</i> call/cc safe, we provide the procedures <code>array-copy!</code>, <code>array-stack!</code>, <code>array-decurry!</code>, <code>array-append!</code>, and <code>array-block!</code>, which are not necessarily call/cc safe, but which may be faster or use less memory than the corresponding call/cc-safe versions.</p>
-        <p id="array-assign-erratum">For the procedures <code>array-copy!</code>, <code>array-stack!</code>, <code>array-decurry!</code>, <code>array-append!</code>, and <code>array-block!</code>, it is an error if the continuation of each call to an array's getter is invoked more than once.  For the procedure <code>array-assign!</code>, it is an error if the continuation of each call to the destination's setter or the source's getter is invoked more than once.</p></li>
+        <p>Besides the procedures <code>array-set!</code>, <code>array-assign!</code>, and <code>array-assign-in-order!</code>, which explicitly mutate state and which, therefore, are <i>not</i> call/cc safe, we provide the procedures <code>array-copy!</code>, <code>array-stack!</code>, <code>array-decurry!</code>, <code>array-append!</code>, and <code>array-block!</code>, which are not necessarily call/cc safe, but which may be faster or use less memory than the corresponding call/cc-safe versions.</p>
+        <p id="array-assign-erratum">For the procedures <code>array-copy!</code>, <code>array-stack!</code>, <code>array-decurry!</code>, <code>array-append!</code>, and <code>array-block!</code>, it is an error if the continuation of each call to an array's getter is invoked more than once.  For the procedures <code>array-assign!</code> and <code>array-assign-in-order!</code>, it is an error if the continuation of each call to the destination's setter or the source's getter is invoked more than once.</p></li>
       <li>
         <p><b>Relationship to <a href="https://docs.racket-lang.org/math/array_nonstrict.html#%28tech._nonstrict%29">nonstrict arrays</a> in Racket. </b>It appears that what we call simply arrays in this SRFI are called nonstrict arrays in the math/array library of Racket, which in turn was influenced by an <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/07/RArrays.pdf">array proposal for Haskell</a>.  Our &quot;specialized&quot; arrays are related to Racket's &quot;strict&quot; arrays.</p></li>
       <li>
@@ -352,6 +353,7 @@
         <a href="#vector*-rarrow-array">vector*-&gt;array</a>,
         <a href="#array-rarrow-vector*">array-&gt;vector*</a>,
         <a href="#array-assign!">array-assign!</a>,
+        <a href="#array-assign-in-order!">array-assign-in-order!</a>,
         <a href="#array-stack">array-stack</a>,
         <a href="#array-stack!">array-stack!</a>,
         <a href="#array-decurry">array-decurry</a>,
@@ -2634,8 +2636,11 @@ B:
   #(1/5 1/6 1/7 1/8 1/9 1/10)
   #(1/6 1/7 1/8 1/9 1/10 1/11))</code></pre>
     <p><b>Procedure: </b><code><a id="array-assign!">array-assign!</a> <var>destination</var> <var>source</var></code></p>
+    <p><b>Procedure: </b><code><a id="array-assign-in-order!">array-assign-in-order!</a> <var>destination</var> <var>source</var></code></p>
     <p>Assumes that <code><var>destination</var></code> is a mutable array and <code><var>source</var></code> is an array with the same domain and that the elements of <code><var>source</var></code> can be stored into <code><var>destination</var></code>.</p>
-    <p><code>array-assign!</code> evaluates <code><var>source</var></code>'s getter to obtain a value, and then applies <code><var>destination</var></code>'s setter to that value, for each each multi-index in the common domain of the arguments; that is, it alternates computing the getter of <code><var>source</var></code> and the setter of <code><var>destination</var></code> at each multi-index (in lexicographical order) in their common domain.</p>
+    <p>For each multi-index in <code>(array-domain <var>source</var>)</code> each of these procedures evaluates <code>(array-getter <var>source</var>)</code> at that multi-index, returning a value; some time later, it calls <code>(array-setter <var>destination</var>)</code> with that value and the associated multi-index.  Each procedure calls the setter and getter precisely once for each multi-index.</p>
+    <p><code>array-assign!</code> makes no other promise about the order in which valid multi-indices are traversed, or the order in which getters and setters are called.  In particular, if setting the value at any valid multi-index of <code><var>destination</var></code> affects any value returned by the getter of <code><var>source</var></code> for the same or any other multi-index, the result is undefined.</p>
+    <p><code>array-assign-in-order!</code> steps through the valid multi-indices <i>in lexicographical order</i>, alternately calling the getter of <code><var>source</var></code> and then the setter of <code><var>destination</var></code> at each multi-index.</p>
     <p>It is an error if the arguments don't satisfy these assumptions.</p>
     <p><b>Example: </b></p>
     <pre><code>(let* ((A (array-copy
@@ -2664,6 +2669,16 @@ A after assignment:
  (0 2 100 100 100)
  (0 3 100 100 100)
  (0 4 100 100 100))</code></pre>
+    <p><b>Example: </b></p>
+    <pre><code>(let* ((array (list*-&gt;array 1 (iota 10) generic-storage-class #t))
+       (source (array-extract array '#(9)))
+       (destination (array-rebase (array-extract array '#((1 10))))))
+  (display (array-&gt;list* array))(newline)
+  (array-assign-in-order! destination source)
+  (display (array-&gt;list* array)))</code></pre>
+    <p>displays:</p>
+    <pre><code>(0 1 2 3 4 5 6 7 8 9)
+(0 0 0 0 0 0 0 0 0 0)</code></pre>
     <p>See also the <a href="#gauss-seidel">Gauss-Seidel</a> linear solver example.</p>
     <p><b>Procedure: </b><code><a id="array-stack">array-stack</a> <var>k</var> <var>arrays</var> [ <var>storage-class</var> [ <var>mutable?</var> ] ]</code></p>
     <p><b>Procedure: </b><code><a id="array-stack!">array-stack!</a> <var>k</var> <var>arrays</var> [ <var>storage-class</var> [ <var>mutable?</var> ] ]</code></p>
@@ -3186,7 +3201,7 @@ A after assignment:
         <th>SRFI 231</th>
         <th>NumPy</th></tr>
       <tr>
-        <td>array-assign!</td>
+        <td>array-assign! and array-assign-in-order!</td>
         <td>copyto</td></tr>
       <tr>
         <td>array-domain</td>
@@ -4138,7 +4153,7 @@ Reconstructed image:
   ;; If IN and OUT are different, this is a Jacobi iteration.
   ;; If IN and OUT are the same, this is a Gauss-Seidel iteration.
   (let ((interior (interval-dilate (array-domain IN) '#(1 1)  '#(-1 -1))))
-    (array-assign!
+    (array-assign-in-order!
      (array-extract OUT interior)
      (apply array-map
             (lambda (left right up down)
@@ -4183,7 +4198,7 @@ Reconstructed image:
                                 symmetric?: symmetric?))
             X_k)
           (loop (fx+ n 1) X_k)))))</code></pre>
-    <p>The reverse pass relies on the fact that <code>array-assign!</code> traverses the multi-indices in lexicographical order.</p>
+    <p>The reverse pass relies on the fact that <code>array-assign-in-order!</code> traverses the multi-indices in lexicographical order.</p>
     <p>Finally, we can compute some examples:</p>
     <pre><code>(define jacobi-result
   (time (jacobi-2d X max-iterations tolerance exact-result)))

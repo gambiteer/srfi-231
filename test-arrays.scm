@@ -4787,111 +4787,133 @@ OTHER DEALINGS IN THE SOFTWARE.
                       (pp 'crap))))))
           (iota 5 1))
 
-(pp "array-assign! tests")
+(pp "array-assign! and array-assign-in-order! tests")
 
-(test (array-assign! 'a 'a)
-      "array-assign!: The destination is not a mutable array: ")
+(for-each (lambda (array-assign! caller)
 
-(test (array-assign! (make-array (make-interval '#(0 0) '#(1 1)) values) 'a)
-      "array-assign!: The destination is not a mutable array: ")
+            (define (message string)
+              (string-append caller string))
 
-(test (array-assign! (array-copy (make-array (make-interval '#(0 0) '#(1 1)) values)) 'a)
-      "array-assign!: The source is not an array: ")
+            (test (array-assign! 'a 'a)
+                  (message "The destination is not a mutable array: "))
 
-(test (array-assign! (array-copy (make-array (make-interval '#(0 0) '#(1 1)) values))
-                     (make-array (make-interval '#(0 0) '#(2 1)) values))
-      "array-assign!: The destination and source do not have the same domains: ")
+            (test (array-assign! (make-array (make-interval '#(0 0) '#(1 1)) values) 'a)
+                  (message "The destination is not a mutable array: "))
 
-(test (array-assign! (make-array (make-interval '#(1 2)) list list) ;; not valid
-                     (make-array (make-interval '#(0 0) '#(2 1)) values))
-      "array-assign!: The destination and source do not have the same domains: ")
+            (test (array-assign! (array-copy (make-array (make-interval '#(0 0) '#(1 1)) values)) 'a)
+                  (message "The source is not an array: "))
 
-(test (array-assign! (array-permute (array-copy (make-array (make-interval '#(2 3))
-                                                           list))
-                                    '#(1 0))
-                     (make-array (make-interval '#(2 3)) list))
-      "array-assign!: The destination and source do not have the same domains: ")
+            (test (array-assign! (array-copy (make-array (make-interval '#(0 0) '#(1 1)) values))
+                                 (make-array (make-interval '#(0 0) '#(2 1)) values))
+                  (message "The destination and source do not have the same domains: "))
 
-(let ((destination (make-specialized-array (make-interval '#(3 2))))  ;; elements in order
-      (source (array-permute (make-array (make-interval '#(3 2)) list) ;; not the same interval, but same volume
-                             '#(1 0))))
-  (test (array-assign! destination source)
-        "array-assign!: The destination and source do not have the same domains: "))
+            (test (array-assign! (make-array (make-interval '#(1 2)) list list) ;; not valid
+                                 (make-array (make-interval '#(0 0) '#(2 1)) values))
+                  (message "The destination and source do not have the same domains: "))
 
-(do ((d 1 (fx+ d 1)))
-    ((= d 6))
-  (let* ((unsafe-specialized-destination
-          (make-specialized-array (make-interval (make-vector d 10))
-                                  u1-storage-class))
-         (safe-specialized-destination
-          (make-specialized-array (make-interval (make-vector d 10))
-                                  u1-storage-class
-                                  0))
-         (mutable-destination
-          (make-array (array-domain safe-specialized-destination)
-                      (array-getter safe-specialized-destination)
-                      (array-setter safe-specialized-destination)))
-         (source
-          (make-array (array-domain safe-specialized-destination)
-                      (lambda args 100)))) ;; not 0 or 1
-    (test (array-assign! unsafe-specialized-destination source) ;; should check anyway
-          "array-assign!: Not all elements of the source can be stored in destination: ")
-    (test (array-assign! safe-specialized-destination source)
-          "array-assign!: Not all elements of the source can be stored in destination: ")
-    (test (array-assign! mutable-destination source)
-          "array-setter: value cannot be stored in body: ")))
+            (test (array-assign! (array-permute (array-copy (make-array (make-interval '#(2 3))
+                                                                        list))
+                                                '#(1 0))
+                                 (make-array (make-interval '#(2 3)) list))
+                  (message "The destination and source do not have the same domains: "))
 
-(do ((i 0 (fx+ i 1)))
-    ((fx= i random-tests))
-  (let* ((interval
-          (random-interval))
-         (subinterval
-          (random-subinterval interval))
-         (storage-class-and-initializer
-          (random-storage-class-and-initializer))
-         (storage-class
-          (car storage-class-and-initializer))
-         (initializer
-          (cadr storage-class-and-initializer))
-         (specialized-array
-          (array-copy
-           (make-array interval initializer)
-           storage-class))
-         (mutable-array
-          (let ((specialized-array
-                 (array-copy
-                  (make-array interval initializer)
-                  storage-class)))
-            (make-array interval
-                        (array-getter specialized-array)
-                        (array-setter specialized-array))))
-         (specialized-subarray
-          (array-extract specialized-array subinterval))
-         (mutable-subarray
-          (array-extract mutable-array subinterval))
-         (new-subarray
-          (array-copy
-           (make-array subinterval initializer)
-           storage-class)))
-    ;; (pp specialized-array)
-    (array-assign! specialized-subarray new-subarray)
-    (array-assign! mutable-subarray new-subarray)
-    (test (myarray= specialized-array
-                    (make-array interval
-                                (lambda multi-index
-                                  (if (apply interval-contains-multi-index? subinterval multi-index)
-                                      (apply (array-getter new-subarray) multi-index)
-                                      (apply (array-getter specialized-array) multi-index)))))
-          #t)
-    (test (myarray= mutable-array
-                    (make-array interval
-                                (lambda multi-index
-                                  (if (apply interval-contains-multi-index? subinterval multi-index)
-                                      (apply (array-getter new-subarray) multi-index)
-                                      (apply (array-getter mutable-array) multi-index)))))
-          #t)))
+            (let ((destination (make-specialized-array (make-interval '#(3 2))))  ;; elements in order
+                  (source (array-permute (make-array (make-interval '#(3 2)) list) ;; not the same interval, but same volume
+                                         '#(1 0))))
+              (test (array-assign! destination source)
+                    (message "The destination and source do not have the same domains: ")))
 
-(next-test-random-source-state!)
+            (do ((d 1 (fx+ d 1)))
+                ((= d 6))
+              (let* ((unsafe-specialized-destination
+                      (make-specialized-array (make-interval (make-vector d 10))
+                                              u1-storage-class))
+                     (safe-specialized-destination
+                      (make-specialized-array (make-interval (make-vector d 10))
+                                              u1-storage-class
+                                              0))
+                     (mutable-destination
+                      (make-array (array-domain safe-specialized-destination)
+                                  (array-getter safe-specialized-destination)
+                                  (array-setter safe-specialized-destination)))
+                     (source
+                      (make-array (array-domain safe-specialized-destination)
+                                  (lambda args 100)))) ;; not 0 or 1
+                (test (array-assign! unsafe-specialized-destination source) ;; should check anyway
+                      (message "Not all elements of the source can be stored in destination: "))
+                (test (array-assign! safe-specialized-destination source)
+                      (message "Not all elements of the source can be stored in destination: "))
+                (test (array-assign! mutable-destination source)
+                      "array-setter: value cannot be stored in body: ")))
+
+            (do ((i 0 (fx+ i 1)))
+                ((fx= i random-tests))
+              (let* ((interval
+                      (random-interval))
+                     (subinterval
+                      (random-subinterval interval))
+                     (storage-class-and-initializer
+                      (random-storage-class-and-initializer))
+                     (storage-class
+                      (car storage-class-and-initializer))
+                     (initializer
+                      (cadr storage-class-and-initializer))
+                     (specialized-array
+                      (array-copy
+                       (make-array interval initializer)
+                       storage-class))
+                     (mutable-array
+                      (let ((specialized-array
+                             (array-copy
+                              (make-array interval initializer)
+                              storage-class)))
+                        (make-array interval
+                                    (array-getter specialized-array)
+                                    (array-setter specialized-array))))
+                     (specialized-subarray
+                      (array-extract specialized-array subinterval))
+                     (mutable-subarray
+                      (array-extract mutable-array subinterval))
+                     (new-subarray
+                      (array-copy
+                       (make-array subinterval initializer)
+                       storage-class)))
+                ;; (pp specialized-array)
+                (array-assign! specialized-subarray new-subarray)
+                (array-assign! mutable-subarray new-subarray)
+                (test (myarray= specialized-array
+                                (make-array interval
+                                            (lambda multi-index
+                                              (if (apply interval-contains-multi-index? subinterval multi-index)
+                                                  (apply (array-getter new-subarray) multi-index)
+                                                  (apply (array-getter specialized-array) multi-index)))))
+                      #t)
+                (test (myarray= mutable-array
+                                (make-array interval
+                                            (lambda multi-index
+                                              (if (apply interval-contains-multi-index? subinterval multi-index)
+                                                  (apply (array-getter new-subarray) multi-index)
+                                                  (apply (array-getter mutable-array) multi-index)))))
+                      #t)))
+
+            (next-test-random-source-state!))
+          (list array-assign! array-assign-in-order!)
+          (list "array-assign!: " "array-assign-in-order!: "))
+
+(let* ((array (list*->array 1 (iota 10) generic-storage-class #t))
+       (source (array-extract array '#(9)))
+       (destination (array-rebase (array-extract array '#((1 10))))))
+  (array-assign-in-order! destination source)
+  (test (array-every zero? array)
+        #t))
+
+;;; the next test relies on the undefined behavior of the current implementation
+(let* ((array (list*->array 1 (iota 10) generic-storage-class #t))
+       (source (array-extract array '#(9)))
+       (destination (array-rebase (array-extract array '#((1 10))))))
+  (array-assign! destination source)
+  (test (array->list destination)
+        (iota 9)))
 
 (pp "Miscellaneous error tests")
 
@@ -7412,6 +7434,25 @@ that computes the componentwise products when we need them, the times are
                 1))))
        (A (make-array domain A_)))
   (array-assign! B A)
+  (if call-cont
+      (begin
+        (set! call-cont #f)
+        (cont 4))))
+
+(pp 'array-assign-in-order!)
+
+(let* ((cont #f)
+       (call-cont #t)
+       (domain (make-interval '#(2 2)))
+       (B (list*->array 2 '((1 2) (3 4))))
+       (A_ (lambda (i j)
+             (call-with-current-continuation
+              (lambda (c)
+                (if (= i j 0)
+                    (set! cont c))
+                1))))
+       (A (make-array domain A_)))
+  (array-assign-in-order! B A)
   (if call-cont
       (begin
         (set! call-cont #f)

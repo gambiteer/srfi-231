@@ -148,6 +148,7 @@ MathJax.Hub.Config({
          (<li> "Both "(<a> href: "#explicit-array-broadcasting" "explicit")" and "(<a> href: "#implicit-array-broadcasting" "implicit")" array broadcasting are specified in this SRFI extension.")
          (<li> "This document introduces "(<a> href: "#interval-specifiers" "interval specifiers")" to allow specifying intervals more succinctly.")
          (<li> "The parameter "(<a> href: "#array-broadcasting?" "array-broadcasting?")" has been added to the SRFI.")
+         (<li> "The semantics of "(<code>'array-assign!)" have been made more precise, and a new routine "(<code>'array-assign-in-order!)" is introduced.")
          (<li> "The routines "
                (<a> href: "#interval-specifier?" (<code>'interval-specifier?))", "
                (<a> href: "#interval-rarrow-specifier" (<code>'interval->specifier?))", "
@@ -159,7 +160,8 @@ MathJax.Hub.Config({
                (<a> href: "#object-rarrow-array" (<code>'object->array))", "
                (<a> href: "#array-insert-axis" (<code>'array-insert-axis))", "
                (<a> href: "#compute-broadcast-interval" (<code>'compute-broadcast-interval))", "
-               (<a> href: "#array-broadcast" (<code>'array-broadcast))
+               (<a> href: "#array-broadcast" (<code>'array-broadcast))", "
+               (<a> href: "#array-assign-in-order!" (<code>'array-assign-in-order!))
                " have been added to the SRFI.")
          )
 
@@ -230,7 +232,7 @@ MathJax.Hub.Config({
         (<ul>
          (<li> (<a> href:"#array-copy"(<code>'array-copy))
                ": Evaluates the argument array at all valid indices and stores those objects into a new specialized array.")
-         (<li> (<a> href:"#array-assign!"(<code>'array-assign!))
+         (<li> (<a> href:"#array-assign!"(<code>'array-assign!))" and "(<a> href: "array-assign-in-order!" (<code>'array-assign-in-order!))
                ": Evaluates the argument array at all valid indices and assigns the resulting objects to the elements of an existing array.  In the Gaussian Elimination example below, we combine "(<code>'array-map)", "(<code>'array-outer-product)", "(<code>'array-extract)", and "(<code>'array-assign!)" to do one step of the elimination.")
          (<li> (<a> href:"#array-stack"(<code>'array-stack))
                ": Like taking the individually rendered frames of an animated movie and combining them in time to make a complete video.  Can be considered a partial inverse to "(<code>'array-curry)".  Returns a specialized array.")
@@ -423,9 +425,9 @@ So we had to make some decisions about how to broadcast generalized arrays and a
                (<p>
                "It is intended that all procedures in this library whose names do not end with an exclamation point (!) be implemented in a call/cc-safe way.")
                (<p>
-               "Besides the procedures "(<code>'array-set!)" and "(<code>'array-assign!)", which explicitly mutate state and which, therefore, are "(<i>'not)" call/cc safe, we provide the procedures "(<code>'array-copy!)", "(<code>'array-stack!)", "(<code>'array-decurry!)", "(<code>'array-append!)", and "(<code>'array-block!)", which are not necessarily call/cc safe, but which may be faster or use less memory than the corresponding call/cc-safe versions.")
+               "Besides the procedures "(<code>'array-set!)", "(<code>'array-assign!)", and "(<code>'array-assign-in-order!)", which explicitly mutate state and which, therefore, are "(<i>'not)" call/cc safe, we provide the procedures "(<code>'array-copy!)", "(<code>'array-stack!)", "(<code>'array-decurry!)", "(<code>'array-append!)", and "(<code>'array-block!)", which are not necessarily call/cc safe, but which may be faster or use less memory than the corresponding call/cc-safe versions.")
                (<p> id: "array-assign-erratum"
-                    "For the procedures "(<code>'array-copy!)", "(<code>'array-stack!)", "(<code>'array-decurry!)", "(<code>'array-append!)", and "(<code>'array-block!)", it is an error if the continuation of each call to an array's getter is invoked more than once.  For the procedure "(<code>'array-assign!)", it is an error if the continuation of each call to the destination's setter or the source's getter is invoked more than once."))
+                    "For the procedures "(<code>'array-copy!)", "(<code>'array-stack!)", "(<code>'array-decurry!)", "(<code>'array-append!)", and "(<code>'array-block!)", it is an error if the continuation of each call to an array's getter is invoked more than once.  For the procedures "(<code>'array-assign!)" and "(<code>'array-assign-in-order!)", it is an error if the continuation of each call to the destination's setter or the source's getter is invoked more than once."))
          (<li> (<p> (<b> "Relationship to "(<a> href: "https://docs.racket-lang.org/math/array_nonstrict.html#%28tech._nonstrict%29" "nonstrict arrays")" in Racket. ")
                "It appears that what we call simply arrays in this SRFI are called nonstrict arrays in the math/array library of Racket, which in turn was influenced by an "(<a> href: "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/07/RArrays.pdf" "array proposal for Haskell")".  Our \"specialized\" arrays are related to Racket's \"strict\" arrays."))
          (<li> (<p> (<b> "Indexers. ")"The argument "(<code>(<var> "new-domain->old-domain"))" to "(<code> 'specialized-array-share)" is, conceptually, the getter of a multi-valued array."))
@@ -563,6 +565,7 @@ So we had to make some decisions about how to broadcast generalized arrays and a
                  (<a> href: "#vector*-rarrow-array" "vector*->array") END
                  (<a> href: "#array-rarrow-vector*" "array->vector*") END
                  (<a> href: "#array-assign!" "array-assign!") END
+                 (<a> href: "#array-assign-in-order!" "array-assign-in-order!") END
                  (<a> href: "#array-stack" "array-stack") END
                  (<a> href: "#array-stack!" "array-stack!") END
                  (<a> href: "#array-decurry" "array-decurry") END
@@ -3124,8 +3127,11 @@ B:
   #(1/6 1/7 1/8 1/9 1/10 1/11))"))
 
 (format-lambda-list '(array-assign! destination source))
+(format-lambda-list '(array-assign-in-order! destination source))
 (<p> "Assumes that "(<code>(<var>'destination))" is a mutable array and "(<code>(<var>'source))" is an array with the same domain and that the elements of "(<code>(<var>'source))" can be stored into "(<code>(<var>'destination))".")
-(<p> (<code>'array-assign!)" evaluates "(<cv>'source)"'s getter to obtain a value, and then applies "(<cv>'destination)"'s setter to that value, for each each multi-index in the common domain of the arguments; that is, it alternates computing the getter of "(<cv>'source)" and the setter of "(<cv>'destination)" at each multi-index (in lexicographical order) in their common domain.")
+(<p> "For each multi-index in "(<code>"(array-domain "(<var>'source)")")" each of these procedures evaluates "(<code>"(array-getter "(<var>'source)")")" at that multi-index, returning a value; some time later, it calls "(<code>"(array-setter "(<var>'destination)")")" with that value and the associated multi-index.  Each procedure calls the setter and getter precisely once for each multi-index.")
+(<p> (<code>'array-assign!)" makes no other promise about the order in which valid multi-indices are traversed, or the order in which getters and setters are called.  In particular, if setting the value at any valid multi-index of "(<cv>'destination)" affects any value returned by the getter of "(<cv>'source)" for the same or any other multi-index, the result is undefined.")
+(<p> (<code>'array-assign-in-order!)" steps through the valid multi-indices "(<i>"in lexicographical order")", alternately calling the getter of "(<cv>'source)" and then the setter of "(<cv>'destination)" at each multi-index.")
 (<p> "It is an error if the arguments don't satisfy these assumptions.")
 (<p> (<b> "Example: "))(<pre>(<code>"(let* ((A (array-copy
            (make-array (make-interval '#(5 5))
@@ -3153,6 +3159,16 @@ A after assignment:
  (0 2 100 100 100)
  (0 3 100 100 100)
  (0 4 100 100 100))"))
+(<p> (<b>"Example: "))(<pre>(<code>"(let* ((array (list*->array 1 (iota 10) generic-storage-class #t))
+       (source (array-extract array '#(9)))
+       (destination (array-rebase (array-extract array '#((1 10))))))
+  (display (array->list* array))(newline)
+  (array-assign-in-order! destination source)
+  (display (array->list* array)))"))
+(<p>"displays:")
+(<pre>(<code>"(0 1 2 3 4 5 6 7 8 9)
+(0 0 0 0 0 0 0 0 0 0)"))
+
 (<p> "See also the "(<a> href: "#gauss-seidel" "Gauss-Seidel")" linear solver example.")
 
 (format-lambda-list '(array-stack k arrays #\[ storage-class #\[ mutable? #\] #\]))
@@ -3696,7 +3712,7 @@ in the implementation are "(<code>"define-structure")", "(<code>"define-macro")"
  cellspacing: 2
  (<tr> (<th> "SRFI 231")
        (<th> "NumPy"))
- (<tr> (<td> "array-assign!")
+ (<tr> (<td> "array-assign! and array-assign-in-order!")
        (<td> "copyto"))
  (<tr> (<td> "array-domain")
        (<td> "shape"))
@@ -4678,7 +4694,7 @@ The code uses "(<code>'array-map)", "(<code>'array-assign!)", "(<code>'specializ
   ;; If IN and OUT are different, this is a Jacobi iteration.
   ;; If IN and OUT are the same, this is a Gauss-Seidel iteration.
   (let ((interior (interval-dilate (array-domain IN) '#(1 1)  '#(-1 -1))))
-    (array-assign!
+    (array-assign-in-order!
      (array-extract OUT interior)
      (apply array-map
             (lambda (left right up down)
@@ -4726,7 +4742,7 @@ The code uses "(<code>'array-map)", "(<code>'array-assign!)", "(<code>'specializ
                                 symmetric?: symmetric?))
             X_k)
           (loop (fx+ n 1) X_k)))))"))
-(<p> "The reverse pass relies on the fact that "(<code>'array-assign!)" traverses the multi-indices in lexicographical order.")
+(<p> "The reverse pass relies on the fact that "(<code>'array-assign-in-order!)" traverses the multi-indices in lexicographical order.")
 (<p>"Finally, we can compute some examples:")
 (<pre>(<code>
 "(define jacobi-result

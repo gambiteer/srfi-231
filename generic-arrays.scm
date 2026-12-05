@@ -2890,7 +2890,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ;;; We consolidate all moving of array elements to the following procedure.
 
-(define (%%move-array-elements destination source caller)
+(define (%%move-array-elements destination source caller #!optional (allow-storage-copier? #t))
 
   (define (domain-error)
     (error (string-append caller "Arrays must have the same domains: ")
@@ -2917,7 +2917,8 @@ OTHER DEALINGS IN THE SOFTWARE.
                 (source-storage-class      (%%array-storage-class source))
                 (source-start              (apply (%%array-indexer source) initial-multindex))
                 (source-end                (fx+ source-start (%%interval-volume common-domain))))
-           (if (and (eq? destination-storage-class source-storage-class)
+           (if (and allow-storage-copier?
+                    (eq? destination-storage-class source-storage-class)
                     (storage-class-copier destination-storage-class))
                (begin
                  ((storage-class-copier destination-storage-class)
@@ -5034,20 +5035,27 @@ OTHER DEALINGS IN THE SOFTWARE.
                    (%%array-map a->v (list (%%array-curry a (fx- dim 1)))))))))
            (a->v array)))))
 
-(define (array-assign! destination source)
+(define (%%array-assign! destination source caller allow-storage-class-copier?)
   ;; This procedure is intrinsically not call/cc safe.
   (cond ((not (mutable-array? destination))
-         (error "array-assign!: The destination is not a mutable array: " destination source))
+         (error (string-append caller "The destination is not a mutable array: ") destination source))
         ((not (array? source))
-         (error "array-assign!: The source is not an array: " destination source))
+         (error (string-append caller "The source is not an array: ") destination source))
         ((not (%%interval= (%%array-domain destination)
                            (%%array-domain source)))
-         (error "array-assign!: The destination and source do not have the same domains: " destination source))
+         (error (string-append caller "The destination and source do not have the same domains: ") destination source))
         (else
          (%%move-array-elements destination
                                 source
-                                "array-assign!: ")
+                                caller
+                                allow-storage-class-copier?)
          (void))))
+
+(define (array-assign! destination source)
+  (%%array-assign! destination source "array-assign!: " #t))
+
+(define (array-assign-in-order! destination source)
+  (%%array-assign! destination source "array-assign-in-order!: " #f))
 
 (define (%%array-inner-product A
                                f g
