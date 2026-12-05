@@ -2628,7 +2628,8 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ;;; check that applying new-domain->old-domain to specialized-array-share doesn't generate multi-indices
 ;;; outside old-domain when applied to new-domain.
-
+;;; tested later
+#;
 (let* ((array (make-specialized-array-from-data (make-u8vector 8 0) u8-storage-class #t)))
   (test (specialized-array-share array (make-interval '#(8)) (lambda (i) (values (+ i 16))))
         "specialized-array-share: The image of new-domain->old-domain on new-domain is not contained in the (array-domain array): "))
@@ -3087,10 +3088,14 @@ OTHER DEALINGS IN THE SOFTWARE.
                                1)
       "specialized-array-share: The third argument is not a procedure: ")
 
-(test (specialized-array-share (make-specialized-array (make-interval '#(0 0)))
-                               (make-interval '#(1))
-                               (lambda (i) (values i i)))
-      "specialized-array-share: The image of new-domain->old-domain on new-domain is not contained in the (array-domain array): ")
+(let* ((array (make-specialized-array-from-data (make-u8vector 8 0) u8-storage-class #t)))
+  (test (specialized-array-share array (make-interval '#(8)) (lambda (i) 1.0))
+        "specialized-array-share: new-domain->old-domain does not always return exact integers: ")
+  (test (specialized-array-share array (make-interval '#(8)) (lambda (i) (values 0 0)))
+        "specialized-array-share: new-domain->old-domain does not always return the correct number of values: ")
+  (test (specialized-array-share array (make-interval '#(8)) (lambda (i) (values (+ i 16))))
+        "specialized-array-share: new-domain->old-domain does not always return multi-indices in (array-domain array): "))
+
 
 (test (array-empty? (specialized-array-share (make-specialized-array '#(0)) '#(0) values))
       #t)

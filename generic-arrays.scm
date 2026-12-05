@@ -3382,44 +3382,50 @@ OTHER DEALINGS IN THE SOFTWARE.
                                 (mutable-array? array)
                                 in-order?)))
 
-(define (%%affine-image-inside? new-domain new-domain->old-domain old-domain)
-  ;; Assumes the map is affine
-  (or (%%interval-empty? new-domain)
-      (let* ((lowers (interval-lower-bounds->list new-domain))
-             (uppers (interval-upper-bounds->list new-domain))
-             (axes   (iota (length lowers)))
-             (image  (lambda (multi-index)
-                       (call-with-values
-                           (lambda () (apply new-domain->old-domain multi-index))
-                         list)))
-             (base   (image lowers))
-             ;; T(l + e_k), or T(l) if axis k has width 1
-             (steps  (map (lambda (k)
-                            (image (map (lambda (l u j)
-                                          (if (and (= j k) (< (+ l 1) u)) (+ l 1) l))
-                                        lowers uppers axes)))
-                          axes))
-             (dim    (interval-dimension old-domain)))
-        (and (= (length base) dim)
-             (every (lambda (s) (= (length s) dim)) steps)
-             (every exact-integer? base)
-             (every (lambda (s) (every exact-integer? s)) steps)
-             (let* ((deltas (map (lambda (s l u)
-                                   (map (lambda (x b) (* (- u l 1) (- x b))) s base))
-                                 steps lowers uppers))
-                    (mins (fold (lambda (delta acc)
-                                  (map (lambda (d a) (+ a (min d 0))) delta acc))
-                                base deltas))
-                    (maxs (fold (lambda (delta acc)
-                                  (map (lambda (d a) (+ a (max d 0))) delta acc))
-                                base deltas)))
-               (and (every <= (interval-lower-bounds->list old-domain) mins)
-                    (every <  maxs (interval-upper-bounds->list old-domain))))))))
-
 (define (specialized-array-share array
                                  new-domain
                                  new-domain->old-domain)
   (define New-domain (%%interval-or-specifier new-domain))
+
+  (define (%%affine-image-inside? New-domain new-domain->old-domain old-domain)
+    ;; Assumes the map is affine
+    (or (%%interval-empty? New-domain)
+        (let* ((lowers (interval-lower-bounds->list New-domain))
+               (uppers (interval-upper-bounds->list New-domain))
+               (axes   (iota (length lowers)))
+               (image  (lambda (multi-index)
+                         (call-with-values
+                             (lambda () (apply new-domain->old-domain multi-index))
+                           list)))
+               (base   (image lowers))
+               ;; T(l + e_k), or T(l) if axis k has width 1
+               (steps  (map (lambda (k)
+                              (image (map (lambda (l u j)
+                                            (if (and (= j k) (< (+ l 1) u)) (+ l 1) l))
+                                          lowers uppers axes)))
+                            axes))
+               (dim    (interval-dimension old-domain)))
+          (cond ((not (every (lambda (s) (= (length s) dim)) (cons base steps)))
+                 (error "specialized-array-share: new-domain->old-domain does not always return the correct number of values: "
+                        array new-domain new-domain->old-domain))
+                ((not (every (lambda (s) (every exact-integer? s)) (cons base steps)))
+                 (error "specialized-array-share: new-domain->old-domain does not always return exact integers: "
+                        array new-domain new-domain->old-domain))
+                (else
+                 (let* ((deltas (map (lambda (s l u)
+                                       (map (lambda (x b) (* (- u l 1) (- x b))) s base))
+                                     steps lowers uppers))
+                        (mins (fold (lambda (delta acc)
+                                      (map (lambda (d a) (+ a (min d 0))) delta acc))
+                                    base deltas))
+                        (maxs (fold (lambda (delta acc)
+                                      (map (lambda (d a) (+ a (max d 0))) delta acc))
+                                    base deltas)))
+                   (or (and (every <= (interval-lower-bounds->list old-domain) mins)
+                            (every <  maxs (interval-upper-bounds->list old-domain)))
+                       (error "specialized-array-share: new-domain->old-domain does not always return multi-indices in (array-domain array): "
+                              array new-domain new-domain->old-domain))))))))
+
   (cond ((not (specialized-array? array))
          (error "specialized-array-share: The first argument is not a specialized-array: "
                 array new-domain new-domain->old-domain))
@@ -3429,13 +3435,11 @@ OTHER DEALINGS IN THE SOFTWARE.
         ((not (procedure? new-domain->old-domain))
          (error "specialized-array-share: The third argument is not a procedure: "
                 array new-domain new-domain->old-domain))
-        ((not (%%affine-image-inside? New-domain new-domain->old-domain (%%array-domain array)))
-         (error "specialized-array-share: The image of new-domain->old-domain on new-domain is not contained in the (array-domain array): "
-                array new-domain new-domain->old-domain))
         (else
-         (%%specialized-array-share array
-                                    New-domain
-                                    new-domain->old-domain))))
+         (and (%%affine-image-inside? New-domain new-domain->old-domain (%%array-domain array))
+              (%%specialized-array-share array
+                                         New-domain
+                                         new-domain->old-domain)))))
 
 (define (%%immutable-array-extract array new-domain)
   (%%make-safer-array new-domain
