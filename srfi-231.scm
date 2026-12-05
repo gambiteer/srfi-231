@@ -2326,7 +2326,7 @@ B:
   (append (take args k) (drop args (+ k 1))))"))
 (<p>"If "(<code>(<var>'A))" is specialized, then "(<code>'array-insert-axis)" returns the array:")
 (<p>(<pre>(<code>"(specialized-array-share A
-                         (interval-insert-axis A k u_k)
+                         (interval-insert-axis (array-domain A) k u_k)
                          (lambda args (apply values (process-args args))))")))
 (<p>"Note, however, that if "(<cv>'u_k)" is greater than 1, then the resulting array is immutable, even if "(<cv>'A)" itself is mutable.")
 (<p> "If "(<cv>'A)" is not specialized, we require that "(<cv>'u_k)", if given, have the value 1, and:")

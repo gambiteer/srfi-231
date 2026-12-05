@@ -1911,7 +1911,7 @@ B:
     <p>If <code><var>A</var></code> is specialized, then <code>array-insert-axis</code> returns the array:</p>
     <p>
       <pre><code>(specialized-array-share A
-                         (interval-insert-axis A k u_k)
+                         (interval-insert-axis (array-domain A) k u_k)
                          (lambda args (apply values (process-args args))))</code></pre></p>
     <p>Note, however, that if <code><var>u_k</var></code> is greater than 1, then the resulting array is immutable, even if <code><var>A</var></code> itself is mutable.</p>
     <p>If <code><var>A</var></code> is not specialized, we require that <code><var>u_k</var></code>, if given, have the value 1, and:</p>
