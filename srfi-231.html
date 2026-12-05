@@ -570,7 +570,7 @@
     <p>This procedure, the inverse of Cartesian products or cross products of intervals, is used to keep track of the domains of curried arrays.</p>
     <p>More precisely, this procedure assumes that  <code><var>interval</var></code> is an interval and <code><var>right-dimension</var></code> is an exact integer that satisfies <code>0 &lt;= <var>right-dimension</var> &lt;= <var>d</var></code>, in which case <code>interval-projections</code> returns two intervals:</p>
     <pre><code>(let ((left-dimension
-       (- (interval-dimension interval right-dimension)))
+       (- (interval-dimension interval) right-dimension))
       (lowers
        (interval-lower-bounds-&gt;list interval))
       (uppers

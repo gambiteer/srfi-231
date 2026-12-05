@@ -805,7 +805,7 @@ $[l_0,u_0)\\times [l_1,u_1)\\times\\cdots\\times[l_{d-1},u_{d-1})$\n"
         (<p> "More precisely, this procedure assumes that  "(<code>(<var> 'interval))" is an interval and "(<code>(<var> 'right-dimension))" is an exact integer that satisfies "
              (<code> "0 <= "(<var> 'right-dimension)" <= "(<var>'d))", in which case "(<code> 'interval-projections)" returns two intervals:")
         (<pre>(<code>"(let ((left-dimension
-       (- (interval-dimension interval right-dimension)))
+       (- (interval-dimension interval) right-dimension))
       (lowers
        (interval-lower-bounds->list interval))
       (uppers
