@@ -225,6 +225,11 @@ OTHER DEALINGS IN THE SOFTWARE.
   (apply string-append (number->string (car l))
          (map (lambda (n) (string-append "_" (number->string n))) (cdr l))))
 
+(define (myarray= array1 array2 #!optional (compare equal?))
+  (and (interval= (array-domain array1)
+                  (array-domain array2))
+       (array-every compare array1 array2)))
+
 (pp "Interval specifier tests")
 
 (test (interval-specifier? 'a) #f)
@@ -935,6 +940,33 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 (pp "storage-class tests")
 
+(if (storage-class-copier u1-storage-class)
+    (do ((i 0 (+ i 1)))
+        ((= i random-tests))
+      (let* ((interval-size (random 100))
+             (domain (make-interval (vector interval-size)))
+             (subdomain (random-subinterval domain))
+             (shift-amount (if (equal? domain subdomain)
+                               0
+                               (random (- 0 (interval-lower-bound subdomain 0))
+                                       (- interval-size (interval-upper-bound subdomain 0)))))
+             (target-domain (interval-translate subdomain (vector shift-amount)))
+             (u1-array (array-copy
+                        (make-array domain (lambda args (random-integer 2)))
+                        u1-storage-class))
+             (u8-array (array-copy u1-array u8-storage-class))
+             (ignore (array-assign! (array-rebase (array-extract u1-array target-domain))
+                                    (array-rebase (array-extract u1-array subdomain))))
+             (ignore (array-assign! (array-rebase (array-extract u8-array target-domain))
+                                    (array-rebase (array-extract u8-array subdomain)))))
+        (test (myarray= u1-array u8-array)
+              #t))))
+
+;;; We'll go to the next random source whether or not the preceding tests were run
+;;; so the following tests start with consistent random sources.
+
+(next-test-random-source-state!)
+
 (for-each (lambda (storage-class)
             (test ((storage-class-data? storage-class)
                    ((storage-class-maker storage-class)
@@ -983,11 +1015,6 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 (test (make-array (make-interval '#(3) '#(4)) list 1)
       "make-array: The third argument is not a procedure: ")
-
-(define (myarray= array1 array2 #!optional (compare equal?))
-  (and (interval= (array-domain array1)
-                  (array-domain array2))
-       (array-every compare array1 array2)))
 
 (pp "make-array tests for specifiers")
 

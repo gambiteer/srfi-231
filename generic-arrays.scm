@@ -1463,6 +1463,125 @@ OTHER DEALINGS IN THE SOFTWARE.
 ;;; for bit-arrays, body is a vector, the first element of which is the actual number of elements,
 ;;; the second element of which is a u16vector that contains the bit string
 
+;;; ======================================================================
+;;; The following code was written by Claude under my direction.
+;;; If you don't wnat to use it, just
+;;; (define u1vector-copy! #f)
+;;; The behavior will be different in array-assign! when u1-storage-class specialized
+;;; destination and source overlap, but the behavior in that case is undefined anyway.
+
+;; Body layout: (vector n u16vector); bit i is bit (i & 15) of word (i >> 4),
+;; least-significant bit first.
+
+;; (u1vector-copy! to at from start end)
+;;
+;; Copies bits [START, END) of body FROM into body TO beginning at bit AT,
+;; as if through a temporary, so overlapping copies within one u16vector are correct.
+
+(define (u1vector-copy! to at from start end)
+
+  ;; Returns the COUNT bits (1 <= COUNT <= 16) of WORDS beginning at bit BIT,
+  ;; in the low COUNT bits of the result.
+  (define (%u1-extract words bit count)
+    (let* ((index    (fxarithmetic-shift-right bit 4))
+           (offset   (fxand bit 15))
+           (low-part (fxarithmetic-shift-right (u16vector-ref words index) offset))
+           (overflow (fx- (fx+ offset count) 16)))   ; bits needed from the next word
+      (if (fxpositive? overflow)
+          (fxior low-part
+                 (fxarithmetic-shift-left
+                  (fxand (u16vector-ref words (fx+ index 1))
+                         (fx- (fxarithmetic-shift-left 1 overflow) 1))
+                  (fx- 16 offset)))
+          (fxand low-part
+                 (fx- (fxarithmetic-shift-left 1 count) 1)))))
+
+  ;; Replaces the bits of word INDEX of WORDS that are set in MASK by those of BITS.
+  (define (%u1-merge-word! words index mask bits)
+    (u16vector-set! words index
+                    (fxior (fxand (u16vector-ref words index) (fxnot mask))
+                           (fxand bits mask))))
+
+  ;; Overwrites target words [TARGET-START, TARGET-END) with the bits of SOURCE-WORDS
+  ;; beginning at bit SOURCE-BIT. Correct when the source and target overlap.
+  (define (%u1-copy-whole-words! target-words target-start target-end source-words source-bit)
+    (let ((word-count        (fx- target-end target-start))
+          (source-word-start (fxarithmetic-shift-right source-bit 4))
+          (right-shift       (fxand source-bit 15)))
+      (if (fxzero? right-shift)
+          ;; Word-aligned: a memmove of whole words.
+          (u16vector-copy! target-words target-start
+                           source-words source-word-start (fx+ source-word-start word-count))
+          ;; Each target word takes its low bits from one source word
+          ;; and its high bits from the next.
+          (let ((left-shift (fx- 16 right-shift))
+                (low-mask   (fx- (fxarithmetic-shift-left 1 right-shift) 1)))
+            (if (or (not (eq? target-words source-words))
+                    (fx<= (fxarithmetic-shift-left target-start 4) source-bit))
+                ;; Ascending order: target word i is written only after
+                ;; every source word it overlaps has been read.
+                (let loop ((target-word target-start)
+                           (source-word source-word-start)
+                           (low-word    (u16vector-ref source-words source-word-start)))
+                  (if (fx< target-word target-end)
+                      (let ((high-word (u16vector-ref source-words (fx+ source-word 1))))
+                        (u16vector-set! target-words target-word
+                                        (fxior (fxarithmetic-shift-right low-word right-shift)
+                                               (fxarithmetic-shift-left (fxand high-word low-mask) left-shift)))
+                        (loop (fx+ target-word 1) (fx+ source-word 1) high-word))))
+                ;; Descending order, for a target that overlaps the source from above.
+                (let ((source-word-last (fx+ source-word-start (fx- word-count 1))))
+                  (let loop ((target-word (fx- target-end 1))
+                             (source-word source-word-last)
+                             (high-word   (u16vector-ref source-words (fx+ source-word-last 1))))
+                    (if (fx>= target-word target-start)
+                        (let ((low-word (u16vector-ref source-words source-word)))
+                          (u16vector-set! target-words target-word
+                                          (fxior (fxarithmetic-shift-right low-word right-shift)
+                                                 (fxarithmetic-shift-left (fxand high-word low-mask) left-shift)))
+                          (loop (fx- target-word 1) (fx- source-word 1) low-word))))))))))
+
+  (let ((target-words (vector-ref to   1))
+        (source-words (vector-ref from 1))
+        (bit-count    (fx- end start)))
+    (if (and (fxpositive? bit-count)
+             ;; Copying a range onto itself changes nothing.
+             (not (and (fx= at start) (eq? target-words source-words))))
+        (let* ((target-end  (fx+ at bit-count))                                 ; one past the last target bit
+               (first-word  (fxarithmetic-shift-right at 4))                     ; first target word touched
+               (last-word   (fxarithmetic-shift-right (fx- target-end 1) 4))     ; last target word touched
+               (head-offset (fxand at 15))                                       ; bits of FIRST-WORD below the range
+               (tail-count  (fxand target-end 15)))                              ; bits of LAST-WORD in the range; 0 means all 16
+          (if (fx<= (fx+ head-offset bit-count) 16)
+              ;; The range lies within a single target word.
+              (%u1-merge-word! target-words first-word
+                               (fxarithmetic-shift-left (fx- (fxarithmetic-shift-left 1 bit-count) 1) head-offset)
+                               (fxarithmetic-shift-left (%u1-extract source-words start bit-count) head-offset))
+              ;; Read the source bits for the partial first and last target words
+              ;; before writing anything, so only the whole-word copy depends on direction.
+              (let ((head-bits  (if (fxpositive? head-offset)
+                                    (fxarithmetic-shift-left (%u1-extract source-words start (fx- 16 head-offset))
+                                                             head-offset)
+                                    0))
+                    (tail-bits  (if (fxpositive? tail-count)
+                                    (%u1-extract source-words (fx- end tail-count) tail-count)
+                                    0))
+                    (full-start (if (fxpositive? head-offset) (fx+ first-word 1) first-word))
+                    (full-end   (if (fxpositive? tail-count) last-word (fx+ last-word 1))))
+                (if (fx< full-start full-end)
+                    (%u1-copy-whole-words! target-words full-start full-end source-words
+                                           (fx+ start (fx- (fxarithmetic-shift-left full-start 4) at))))
+                (if (fxpositive? head-offset)
+                    (%u1-merge-word! target-words first-word
+                                     (fx- #x10000 (fxarithmetic-shift-left 1 head-offset))
+                                     head-bits))
+                (if (fxpositive? tail-count)
+                    (%u1-merge-word! target-words last-word
+                                     (fx- (fxarithmetic-shift-left 1 tail-count) 1)
+                                     tail-bits))))))))
+
+;;; ======================================================================
+
 (define u1-storage-class
   (make-storage-class
    ;; getter
@@ -1492,7 +1611,7 @@ OTHER DEALINGS IN THE SOFTWARE.
      (let ((u16-size (fxarithmetic-shift-right (+ size 15) 4)))
        (vector size (make-u16vector u16-size (if (eqv? 0 initializer) 0 65535)))))
    ;; no copier (for now)
-   #f
+   u1vector-copy!
    ;; length
    (lambda (v)
      (vector-ref v 0))
