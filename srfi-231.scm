@@ -3241,7 +3241,7 @@ A after assignment:
        (curried-result
         (array-curry result (interval-dimension element-domain))))
   (array-for-each array-assign! curried-result A)
-  result-array)"))
+  result)"))
 (<p> "Any missing optional arguments are assigned the values "(<code>'generic-storage-class)" and "(<code>"(specialized-array-default-mutable?)")", respectively.")
 (<p> "It is an error if any of these assumptions are not met, or if the given storage class cannot manipulate the elements of "(<code>(<var>'AofA))"'s array elements.")
 (<p> (<b> "Example: "))(<pre>(<code>"(let* ((A (list*->array 1 '(1 2 3)))
