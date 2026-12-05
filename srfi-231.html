@@ -825,7 +825,7 @@
       (B (make-interval '#(16 4 8 21))))
   (interval= (interval-permute A '#(3 0 1 2)) B))  ;; =&gt; #t</code></pre>
     <p><b>Procedure: </b><code><a id="interval-scale">interval-scale</a> <var>interval</var> <var>scales</var></code></p>
-    <p>Assumes that <code><var>interval</var></code> is a $d$-dimensional interval $[0,u_1)\times\cdots\times[0,u_{d-1})$ with all lower bounds zero, and <code><var>scales</var></code> is a length-$d$ vector of positive exact integers, which we'll denote by $\vec s$. Then <code>interval-scale</code> returns the interval $[0,\operatorname{ceiling}(u_1/s_1))\times\cdots\times[0,\operatorname{ceiling}(u_{d-1}/s_{d-1}))$.</p>
+    <p>Assumes that <code><var>interval</var></code> is a $d$-dimensional interval $[0,u_1)\times\cdots\times[0,u_{d-1})$ with all lower bounds zero, and <code><var>scales</var></code> is a length-$d$ vector of positive exact integers, which we'll denote by $\vec s$. Then <code>interval-scale</code> returns the interval $[0,\operatorname{ceiling}(u_0/s_0))\times\cdots\times[0,\operatorname{ceiling}(u_{d-1}/s_{d-1}))$.</p>
     <p>It is an error if  <code><var>interval</var></code> and <code><var>scales</var></code> do not satisfy these conditions.</p>
     <p><b>Example: </b></p>
     <pre><code>(let ((A (make-interval '#(4 7)))
@@ -1588,7 +1588,7 @@ B:
  2 1 =&gt; (2 1)</code></pre>
     <p><b>Procedure: </b><code><a id="array-tile">array-tile</a> <var>array</var> <var>S</var></code></p>
     <p>Decomposes  the array <code><var>array</var></code> into subarrays, or <i>tiles</i>, specified by <i>cuts</i> perpendicular to the coordinate axes of <code><var>array</var></code>, which are specified by the elements second argument, <code><var>S</var></code>, and returns an array $T$ whose elements are those tiles.</p>
-    <p>If the $k$th axis of <code><var>array</var></code> has zero width, then the $k$th component of <code><var>array</var></code> must be a nonempty vector of exact zeros.</p>
+    <p>If the $k$th axis of <code><var>array</var></code> has zero width, then the $k$th component of <code><var>S</var></code> must be a nonempty vector of exact zeros.</p>
     <p>Otherwise, if the $k$th component of <code><var>S</var></code> is a positive exact integer $s$, then the cuts perpendicular to the $k$th coordinate axis are evenly spaced, beginning at the lower bound in the $k$th axis, $l_k$, cutting <code><var>array</var></code> into slices of uniform width, except possibly for the last slice.  If the $k$ component of <code><var>S</var></code> is a vector $C$ of nonnegative exact integers that sum to <code>(interval-width (array-domain <var>array</var>) k)</code>, then the cuts in the $k$th direction create slices with widths $C_0, C_1, \ldots$, beginning at the lower bound $l_k$. These subarrays completely &quot;tile&quot; <code><var>array</var></code>, in the sense that every entry in <code><var>array</var></code> is an entry of precisely one entry of the result $T$.</p>
     <p>More formally, assume the domain of <code><var>array</var></code> is the interval $[l_0,u_0)\times\cdots\times [l_{d-1},u_{d-1})$; $T$ is an immutable array with all lower bounds zero.  We specify the lower and upper bounds of the array comprising each element of $T$ that is extracted from <code><var>array</var></code> in the sense of <code>array-extract</code>,  as follows.</p>
     <p>If the $k$th component of <code><var>S</var></code> is an exact positive integer $s$, then the elements of $T$ with $k$th coordinates $j_k$ are subarrays of <code><var>array</var></code> with $k$th lower and upper bounds given by $l_k+j_k\times s$ and $\min(l_k+(j_k+1)s, u_k)$, respectively. (The &quot;minimum&quot; operator is necessary if $u_k-l_k$ is not divisible by $s$.)</p>
@@ -2460,7 +2460,7 @@ B:
                                       (equal? first l))
                                     (cdr sublists))
                              (cons len first)))))))))</code></pre>
-    <p>In this case, <code>list*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (check-nested-list <var>d nested-list</var>)))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
+    <p>If we call the length of the result of <code>check-nested-list</code> <code>list*-dimensions</code>, then <code>list*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (append (check-nested-list <var>d nested-list</var>) (make-list (- dimension list*-dimensions) 0))))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
     <pre><code>(A_ i_0 ... i_d-2 i_d-1)
 =&gt; (list-ref (list-ref (... (list-ref nested-list i_0) ...) i_d-2) i_d-1)</code></pre>
     <p>and we assume that this value can be manipulated by <code><var>storage-class</var></code>.</p>
@@ -2592,7 +2592,7 @@ B:
                                            (equal? first l))
                                          sublists)
                            (cons len first)))))))))</code></pre>
-    <p>In this case, <code>vector*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (check-nested-vector <var>d nested-vector</var>)))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
+    <p>In we call the length of the result of <code>check-nested-vector</code> <code>vector*-dimension</code>, then, <code>vector*-&gt;array</code> returns an array with domain <code>(make-interval (list-&gt;vector (append (check-nested-vector <var>d nested-vector</var>) (make-list (- dimension vector*-dimension) 0))))</code>.  If we denote the getter of the result by <code>A_</code>, then </p>
     <pre><code>(A_ i_0 ... i_d-2 i_d-1)
 =&gt; (vector-ref (vector-ref (... (vector-ref nested-vector i_0) ...) i_d-2) i_d-1)</code></pre>
     <p>and we assume that this value can be manipulated by <code><var>storage-class</var></code>.</p>
@@ -4255,7 +4255,7 @@ Reconstructed image:
    '(6 2 3 4
      7 0 1 8)))
 
-(array-display (inner-product TABLE1 + * TABLE2))
+(array-display (array-inner-product TABLE1 + * TABLE2))
 
 ;;; Displays
 ;;; 20      2       5       20

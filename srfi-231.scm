@@ -1076,7 +1076,7 @@ the representation of $[0,16)\\times [0,4)\\times[0,8)\\times[0,21)$.")
 (format-lambda-list '(interval-scale interval scales))
 (<p> "Assumes that "(<code>(<var>'interval))" is a $d$-dimensional interval $[0,u_1)\\times\\cdots\\times[0,u_{d-1})$ with all lower bounds zero, "
      "and "(<code>(<var>'scales))" is a length-$d$ vector of positive exact integers, which we'll denote by $\\vec s$. Then "(<code>'interval-scale)
-     " returns the interval $[0,\\operatorname{ceiling}(u_1/s_1))\\times\\cdots\\times[0,\\operatorname{ceiling}(u_{d-1}/s_{d-1}))$.")
+     " returns the interval $[0,\\operatorname{ceiling}(u_0/s_0))\\times\\cdots\\times[0,\\operatorname{ceiling}(u_{d-1}/s_{d-1}))$.")
 (<p> "It is an error if  "(<code>(<var>'interval))" and "(<code>(<var>'scales))" do not satisfy these conditions.")
 (<p> (<b> "Example: "))(<pre>(<code>"(let ((A (make-interval '#(4 7)))
       (B (make-interval '#(2 4))))
@@ -1966,7 +1966,7 @@ B:
 
 (format-lambda-list '(array-tile array S))
 (<p> "Decomposes  the array "(<code>(<var>'array))" into subarrays, or "(<i>'tiles)", specified by "(<i>'cuts)" perpendicular to the coordinate axes of "(<code>(<var>'array))", which are specified by the elements second argument, "(<code>(<var>'S))", and returns an array $T$ whose elements are those tiles.")
-(<p> "If the $k$th axis of "(<code>(<var>'array))" has zero width, then the $k$th component of "(<code>(<var>'array))" must be a nonempty vector of exact zeros.")
+(<p> "If the $k$th axis of "(<code>(<var>'array))" has zero width, then the $k$th component of "(<code>(<var>'S))" must be a nonempty vector of exact zeros.")
 (<p> "Otherwise, if the $k$th component of "(<code>(<var>'S))" is a positive exact integer $s$, then the cuts perpendicular to the $k$th coordinate axis are evenly spaced, beginning at the lower bound in the $k$th axis, $l_k$, cutting "(<code>(<var>'array))" into slices of uniform width, except possibly for the last slice.  If the $k$ component of "(<code>(<var>'S))" is a vector $C$ of nonnegative exact integers that sum to "(<code>"(interval-width (array-domain "(<var>'array)") k)")", then the cuts in the $k$th direction create slices with widths $C_0, C_1, \\ldots$, beginning at the lower bound $l_k$. These subarrays completely \"tile\" "(<code>(<var>'array))", in the sense that every entry in "(<code>(<var>'array))" is an entry of precisely one entry of the result $T$.")
 
 (<p> "More formally, assume the domain of "(<code>(<var>'array))" is the interval $[l_0,u_0)\\times\\cdots\\times [l_{d-1},u_{d-1})$; $T$ is an immutable array with all lower bounds zero.  We specify the lower and upper bounds of the array comprising each element of $T$ that is extracted from "(<code>(<var>'array))" in the sense of "(<code>'array-extract)",  as follows.")
@@ -2938,7 +2938,7 @@ B:
                                     (cdr sublists))
                              (cons len first)))))))))"
 ))
-(<p> "In this case, "(<code>'list*->array)" returns an array with domain "(<code>"(make-interval (list->vector (check-nested-list "(<var>"d nested-list")")))")".  If we denote the getter of the result by "(<code>'A_)", then ")
+(<p> "If we call the length of the result of "(<code>'check-nested-list)" "(<code>'list*-dimensions)", then "(<code>'list*->array)" returns an array with domain "(<code>"(make-interval (list->vector (append (check-nested-list "(<var>"d nested-list")") (make-list (- dimension list*-dimensions) 0))))")".  If we denote the getter of the result by "(<code>'A_)", then ")
 (<pre>(<code>
 "(A_ i_0 ... i_d-2 i_d-1)
 => (list-ref (list-ref (... (list-ref nested-list i_0) ...) i_d-2) i_d-1)"))
@@ -3081,7 +3081,7 @@ B:
                                            (equal? first l))
                                          sublists)
                            (cons len first)))))))))"))
-(<p> "In this case, "(<code>'vector*->array)" returns an array with domain "(<code>"(make-interval (list->vector (check-nested-vector "(<var>"d nested-vector")")))")".  If we denote the getter of the result by "(<code>'A_)", then ")
+(<p> "In we call the length of the result of "(<code>'check-nested-vector)" "(<code>'vector*-dimension)", then, "(<code>'vector*->array)" returns an array with domain "(<code>"(make-interval (list->vector (append (check-nested-vector "(<var>"d nested-vector")") (make-list (- dimension vector*-dimension) 0))))")".  If we denote the getter of the result by "(<code>'A_)", then ")
 (<pre>(<code>
 "(A_ i_0 ... i_d-2 i_d-1)
 => (vector-ref (vector-ref (... (vector-ref nested-vector i_0) ...) i_d-2) i_d-1)"))
@@ -4804,7 +4804,7 @@ The code uses "(<code>'array-map)", "(<code>'array-assign!)", "(<code>'specializ
    '(6 2 3 4
      7 0 1 8)))
 
-(array-display (inner-product TABLE1 + * TABLE2))
+(array-display (array-inner-product TABLE1 + * TABLE2))
 
 ;;; Displays
 ;;; 20      2       5       20
