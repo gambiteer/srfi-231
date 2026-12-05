@@ -4958,8 +4958,18 @@ OTHER DEALINGS IN THE SOFTWARE.
                      (list array)))
 
 (define (%%array->list array)
-  (if (and (specialized-array? array) (%%array-packed? array))
-      (%%array-fold-right cons '() (list array))
+  (if (and (specialized-array? array)
+           (%%array-packed? array)
+           (not (%%array-empty? array)))
+      (let* ((domain (%%array-domain array))
+             (getter (storage-class-getter (%%array-storage-class array)))
+             (body   (%%array-body array))
+             (start  (apply (%%array-indexer array) (%%interval-lower-bounds->list domain))))
+        (let loop ((i (fx+ start (fx- (%%interval-volume domain) 1)))
+                   (result '()))
+          (if (fx< i start)
+              result
+              (loop (fx- i 1) (cons (getter body i) result)))))
       ;; This is faster than using %%interval-fold-right
       (reverse (%%array->reversed-list array))))
 
