@@ -3094,7 +3094,7 @@ OTHER DEALINGS IN THE SOFTWARE.
   (test (specialized-array-share array (make-interval '#(8)) (lambda (i) (values 0 0)))
         "specialized-array-share: new-domain->old-domain does not always return the correct number of values: ")
   (test (specialized-array-share array (make-interval '#(8)) (lambda (i) (values (+ i 16))))
-        "specialized-array-share: new-domain->old-domain does not always return multi-indices in (array-domain array): "))
+        "specialized-array-share: new-domain->old-domain (assumed affine) does not always return multi-indices in (array-domain array): "))
 
 
 (test (array-empty? (specialized-array-share (make-specialized-array '#(0)) '#(0) values))

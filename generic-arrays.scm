@@ -3423,7 +3423,7 @@ OTHER DEALINGS IN THE SOFTWARE.
                                     base deltas)))
                    (or (and (every <= (interval-lower-bounds->list old-domain) mins)
                             (every <  maxs (interval-upper-bounds->list old-domain)))
-                       (error "specialized-array-share: new-domain->old-domain does not always return multi-indices in (array-domain array): "
+                       (error "specialized-array-share: new-domain->old-domain (assumed affine) does not always return multi-indices in (array-domain array): "
                               array new-domain new-domain->old-domain))))))))
 
   (cond ((not (specialized-array? array))
